@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CXR 放射科結構化報告助手 | Radiology Report Builder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <path d="M12 7v10"></path>
+          <path d="M8 9c1.5 0 2.5 1 4 1s2.5-1 4-1"></path>
+          <path d="M7 12c2 0 3 1 5 1s3-1 5-1"></path>
+          <path d="M8 15c1.5 0 2.5 1 4 1s2.5-1 4-1"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>CXR 結構化報告助手</h1>
+        <p class="subtitle">Chest X-Ray Structured Reporting Builder</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <label class="smart-toggle" title="勾選同系統異常片語時，自動取消該系統的預設正常片語">
+        <input type="checkbox" id="smartExcludeToggle" checked />
+        <span>智慧互斥 (異常取代正常)</span>
+      </label>
+      <button type="button" id="themeToggleBtn" class="btn btn-ghost" title="切換深色(閱片室)/淺色模式">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">淺色模式</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左側欄位：檢查資訊與常用片語 Checkbox -->
+    <section class="left-panel" aria-label="常用片語選單">
+      <!-- 頂部快速範本與搜尋 -->
+      <div class="toolbar-card">
+        <div class="preset-row">
+          <button type="button" id="presetNormalBtn" class="btn btn-primary-soft">
+            ✓ 套用正常 CXR 範本
+          </button>
+          <button type="button" id="clearAllBtn" class="btn btn-outline">
+            清除全部勾選
+          </button>
+          <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-ml-auto" title="將所有分類片語還原為系統預設值">
+            ↺ 還原預設片語庫
+          </button>
+        </div>
+        <div class="search-box">
+          <input
+            type="search"
+            id="phraseSearchInput"
+            placeholder="搜尋片語關鍵字 (例如: effusion, consolidation, cardiomegaly...)"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- 投照設定 (Projection / View) -->
+      <div class="config-card">
+        <div class="field-group">
+          <label for="viewSelect">Projection / View</label>
+          <select id="viewSelect">
+            <option value="Chest PA view:" selected>Chest PA view:</option>
+            <option value="Chest AP view:">Chest AP view:</option>
+            <option value="Portable Chest AP view (supine):">Portable Chest AP view (supine):</option>
+            <option value="Chest PA and lateral views:">Chest PA and lateral views:</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 前期比較設定 (Comparison) -->
+      <div class="config-card">
+        <div class="field-group">
+          <div class="field-label-row">
+            <label class="inline-check comparison-main-check">
+              <input type="checkbox" id="includeComparisonCheck" />
+              <span>Comparison</span>
+            </label>
+            <div class="pacs-fetch-bar">
+              <span id="pacsFetchStatus" class="pacs-fetch-status" hidden></span>
+              <button
+                type="button"
+                id="refreshPacsDatesBtn"
+                class="chip chip-action"
+                title="重新發送分頁暗號以擷取 INFINITT PACS 舊片日期"
+                hidden
+              >
+                ↻ 重新擷取
+              </button>
+            </div>
+          </div>
+          <div class="comparison-controls">
+            <input
+              type="text"
+              id="comparisonInput"
+              value=""
+              placeholder="勾選 Comparison 自動擷取 PACS 舊片日期，或手動輸入"
+              disabled
+            />
+            <div class="quick-chips">
+              <button type="button" class="chip" data-comp="None available">None</button>
+              <button type="button" class="chip" id="todayChipBtn">Today</button>
+            </div>
+          </div>
+          <div id="pacsDatesContainer" class="pacs-dates-container" hidden></div>
+        </div>
+      </div>
+
+      <!-- 分類片語 Checkbox 列表 -->
+      <div id="categoriesContainer" class="categories-container"></div>
+    </section>
+
+    <!-- 右側欄位：即時完整報告呈現 -->
+    <section class="right-panel" aria-label="完整報告預覽">
+      <div class="report-card">
+        <div class="report-header">
+          <div>
+            <h2>完整報告 (Report Output)</h2>
+            <p class="report-hint">勾選左側片語即時更新（對片語按右鍵可 Edit / Delete）</p>
+          </div>
+          <div class="format-controls">
+            <label for="bulletStyleSelect">條列符號：</label>
+            <select id="bulletStyleSelect">
+              <option value="- " selected>- (Dash)</option>
+              <option value="• ">• (Bullet)</option>
+              <option value="number">1. (編號)</option>
+              <option value="">無符號</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="textarea-wrapper">
+          <textarea
+            id="reportOutput"
+            spellcheck="false"
+            aria-label="CXR 完整報告內容"
+          ></textarea>
+          <div id="manualEditBanner" class="manual-edit-banner" hidden>
+            <span>⚠️ 目前包含手動編輯內容（再次勾選左側片語將會重新同步產生）</span>
+            <button type="button" id="resyncBtn" class="btn-link">立即重新同步</button>
+          </div>
+        </div>
+
+        <div class="report-footer">
+          <div class="report-stats">
+            <span id="selectedCountBadge">已選 3 項片語</span>
+            <span class="dot-sep">·</span>
+            <span id="charCountLabel">0 字元</span>
+          </div>
+          <div class="report-actions">
+            <button
+              type="button"
+              id="sendReportBtn"
+              class="btn btn-send"
+              title="產生分頁暗號，由 send_report.ahk 將報告傳送至 chk060 放射科檢查結果登錄系統"
+            >
+              📤 傳送報告
+            </button>
+            <button type="button" id="copyReportBtn" class="btn btn-copy">
+              📋 複製完整報告 (Ctrl+Enter)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 片語右鍵選單 -->
+  <div id="phraseContextMenu" class="context-menu" role="menu" hidden>
+    <button type="button" id="ctxEditBtn" class="context-menu-item" role="menuitem">Edit</button>
+    <button type="button" id="ctxDeleteBtn" class="context-menu-item danger" role="menuitem">Delete</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
