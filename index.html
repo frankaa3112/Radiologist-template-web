@@ -19,20 +19,72 @@
         </svg>
       </div>
       <div>
-        <h1>CXR 結構化報告助手</h1>
         <p class="subtitle">Chest X-Ray Structured Reporting Builder</p>
       </div>
     </div>
 
     <div class="header-actions">
-      <label class="smart-toggle" title="勾選同系統異常片語時，自動取消該系統的預設正常片語">
-        <input type="checkbox" id="smartExcludeToggle" checked />
-        <span>智慧互斥 (異常取代正常)</span>
-      </label>
-      <button type="button" id="themeToggleBtn" class="btn btn-ghost" title="切換深色(閱片室)/淺色模式">
-        <span id="themeIcon">☀️</span>
-        <span id="themeLabel">淺色模式</span>
-      </button>
+      <div class="settings-wrapper" id="settingsWrapper">
+        <button
+          type="button"
+          id="settingsToggleBtn"
+          class="btn btn-ghost settings-btn"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="settingsPanel"
+          title="開啟設定"
+        >
+          <svg class="settings-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>設定</span>
+        </button>
+
+        <div id="settingsPanel" class="settings-panel" role="dialog" aria-label="設定" hidden>
+          <div class="settings-panel-header">設定</div>
+
+          <div class="settings-item">
+            <div class="settings-item-info">
+              <span class="settings-item-title">深淺色模式</span>
+              <span class="settings-item-desc">切換閱片室深色或淺色外觀</span>
+            </div>
+            <button type="button" id="themeToggleBtn" class="btn btn-ghost btn-sm" title="切換深色(閱片室)/淺色模式">
+              <span id="themeIcon">☀️</span>
+              <span id="themeLabel">淺色模式</span>
+            </button>
+          </div>
+
+          <label class="settings-item settings-item-toggle" title="勾選同系統異常片語時，自動取消該系統的預設正常片語">
+            <div class="settings-item-info">
+              <span class="settings-item-title">智慧互斥</span>
+              <span class="settings-item-desc">勾選異常片語時自動取代正常</span>
+            </div>
+            <input type="checkbox" id="smartExcludeToggle" checked />
+          </label>
+
+          <div class="settings-item">
+            <label class="settings-item-info" for="bulletStyleSelect">
+              <span class="settings-item-title">條列符號</span>
+              <span class="settings-item-desc">報告項目前綴格式</span>
+            </label>
+            <select id="bulletStyleSelect" class="settings-select">
+              <option value="- " selected>- (Dash)</option>
+              <option value="• ">• (Bullet)</option>
+              <option value="number">1. (編號)</option>
+              <option value="">無符號</option>
+            </select>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-footer">
+            <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-sm settings-reset-btn" title="將所有分類片語還原為系統預設值">
+              ↺ 還原預設片語庫
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -47,9 +99,6 @@
           </button>
           <button type="button" id="clearAllBtn" class="btn btn-outline">
             清除全部勾選
-          </button>
-          <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-ml-auto" title="將所有分類片語還原為系統預設值">
-            ↺ 還原預設片語庫
           </button>
         </div>
         <div class="search-box">
@@ -123,18 +172,10 @@
         <div class="report-header">
           <div>
             <h2>完整報告 (Report Output)</h2>
-            <p class="report-hint">勾選左側片語即時更新（對片語按右鍵可 Edit / Delete）</p>
-          </div>
-          <div class="format-controls">
-            <label for="bulletStyleSelect">條列符號：</label>
-            <select id="bulletStyleSelect">
-              <option value="- " selected>- (Dash)</option>
-              <option value="• ">• (Bullet)</option>
-              <option value="number">1. (編號)</option>
-              <option value="">無符號</option>
-            </select>
           </div>
         </div>
+
+        <div id="reportBulletList" class="report-bullet-list" aria-label="拖曳調整報告列點順序" hidden></div>
 
         <div class="textarea-wrapper">
           <textarea
@@ -149,11 +190,6 @@
         </div>
 
         <div class="report-footer">
-          <div class="report-stats">
-            <span id="selectedCountBadge">已選 3 項片語</span>
-            <span class="dot-sep">·</span>
-            <span id="charCountLabel">0 字元</span>
-          </div>
           <div class="report-actions">
             <button
               type="button"
@@ -161,10 +197,7 @@
               class="btn btn-send"
               title="產生分頁暗號，由 send_report.ahk 將報告傳送至 chk060 放射科檢查結果登錄系統"
             >
-              📤 傳送報告
-            </button>
-            <button type="button" id="copyReportBtn" class="btn btn-copy">
-              📋 複製完整報告 (Ctrl+Enter)
+              Send
             </button>
           </div>
         </div>
