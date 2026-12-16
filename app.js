@@ -239,10 +239,21 @@ const DEFAULT_CATEGORIES = [
 
 const STORAGE_KEY_CATEGORIES = "cxr_categories_data_v2";
 const STORAGE_KEY_THEME = "cxr_report_theme_v1";
+const STORAGE_KEY_HEADER_HIDDEN = "cxr_header_hidden_v1";
+const STORAGE_KEY_SPLIT_RATIO = "cxr_split_ratio_v1";
+const DEFAULT_SPLIT_RATIO = 54.5;
 const BASE_DOC_TITLE = "CXR 放射科結構化報告助手 | Radiology Report Builder";
 const PACS_SECRET_PREFIX = "CXR_PACS_FETCH";
 const SEND_REPORT_SECRET_PREFIX = "CXR_SEND_REPORT";
 const MAX_UNDO_HISTORY = 50;
+
+const CATEGORY_SHORT_LABELS = {
+  lung: "Lung",
+  pleura: "Pleura",
+  heart: "Heart",
+  bone: "Bone",
+  lines: "Devices",
+};
 
 // 應用程式狀態
 const state = {
@@ -254,6 +265,18 @@ const state = {
   lastViewValue: "",
   lastBulletStyle: "",
   searchQuery: "",
+  activeFilter: "all", // "all" | "selected" | categoryId
+  collapsedCategories: new Set(),
+  kbActiveIndex: -1,
+  visiblePhraseEntries: [], // [{ categoryId, phrase, element }]
+  reportAc: {
+    items: [],
+    activeIndex: 0,
+    lineStart: 0,
+    replaceEnd: 0,
+    prefix: "",
+    lineIndex: 0,
+  },
   isManuallyEdited: false,
   editingPhraseId: null, // 正在編輯的片語 ID
   addingCategoryId: null, // 正在分類內新增片語的分類 ID
@@ -270,6 +293,8 @@ const state = {
 
 // DOM 元素參照
 const dom = {
+  workspace: document.querySelector(".workspace"),
+  workspaceResizer: document.getElementById("workspaceResizer"),
   categoriesContainer: document.getElementById("categoriesContainer"),
   viewSelect: document.getElementById("viewSelect"),
   includeComparisonCheck: document.getElementById("includeComparisonCheck"),
@@ -281,6 +306,7 @@ const dom = {
   bulletStyleSelect: document.getElementById("bulletStyleSelect"),
   reportBulletList: document.getElementById("reportBulletList"),
   reportOutput: document.getElementById("reportOutput"),
+  reportAutocomplete: document.getElementById("reportAutocomplete"),
   manualEditBanner: document.getElementById("manualEditBanner"),
   resyncBtn: document.getElementById("resyncBtn"),
   sendReportBtn: document.getElementById("sendReportBtn"),
@@ -288,10 +314,17 @@ const dom = {
   clearAllBtn: document.getElementById("clearAllBtn"),
   resetPhrasesBtn: document.getElementById("resetPhrasesBtn"),
   phraseSearchInput: document.getElementById("phraseSearchInput"),
+  clearSearchBtn: document.getElementById("clearSearchBtn"),
+  searchMatchCount: document.getElementById("searchMatchCount"),
+  searchShortcutHint: document.getElementById("searchShortcutHint"),
+  categoryFilterBar: document.getElementById("categoryFilterBar"),
   smartExcludeToggle: document.getElementById("smartExcludeToggle"),
   settingsWrapper: document.getElementById("settingsWrapper"),
   settingsToggleBtn: document.getElementById("settingsToggleBtn"),
   settingsPanel: document.getElementById("settingsPanel"),
+  appHeader: document.getElementById("appHeader"),
+  hideHeaderBtn: document.getElementById("hideHeaderBtn"),
+  showHeaderBtn: document.getElementById("showHeaderBtn"),
   themeToggleBtn: document.getElementById("themeToggleBtn"),
   themeIcon: document.getElementById("themeIcon"),
   themeLabel: document.getElementById("themeLabel"),
@@ -306,6 +339,8 @@ let toastTimer = null;
 function init() {
   document.title = BASE_DOC_TITLE;
   loadTheme();
+  loadHeaderVisibility();
+  loadSplitRatio();
   loadCategories();
   applyNormalPreset(false);
   state.lastViewValue = dom.viewSelect.value;
@@ -313,6 +348,139 @@ function init() {
   bindEvents();
   renderCategories();
   updateReportOutput();
+}
+
+function clampSplitRatio(ratio) {
+  const num = Number(ratio);
+  if (!Number.isFinite(num)) return DEFAULT_SPLIT_RATIO;
+  return Math.max(25, Math.min(75, num));
+}
+
+function setSplitRatio(ratio, persist = true) {
+  if (!dom.workspace) return;
+  const clamped = clampSplitRatio(ratio);
+  dom.workspace.style.setProperty("--left-pane-ratio", `${clamped.toFixed(2)}%`);
+  if (dom.workspaceResizer) {
+    dom.workspaceResizer.setAttribute("aria-valuenow", String(Math.round(clamped)));
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_KEY_SPLIT_RATIO, clamped.toFixed(2));
+    } catch (err) {
+      console.warn("儲存欄位寬度比例失敗:", err);
+    }
+  }
+}
+
+function loadSplitRatio() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_SPLIT_RATIO);
+    if (saved !== null) {
+      setSplitRatio(parseFloat(saved), false);
+      return;
+    }
+  } catch (err) {
+    console.warn("讀取欄位寬度比例失敗:", err);
+  }
+  setSplitRatio(DEFAULT_SPLIT_RATIO, false);
+}
+
+function initWorkspaceResizer() {
+  if (!dom.workspace || !dom.workspaceResizer) return;
+  let dragging = false;
+
+  const updateFromClientX = (clientX) => {
+    const rect = dom.workspace.getBoundingClientRect();
+    const style = window.getComputedStyle(dom.workspace);
+    const padLeft = parseFloat(style.paddingLeft) || 0;
+    const padRight = parseFloat(style.paddingRight) || 0;
+    const resizerWidth = dom.workspaceResizer.offsetWidth || 14;
+    const availableWidth = rect.width - padLeft - padRight - resizerWidth;
+    if (availableWidth <= 0) return;
+
+    const minPanePx = 280;
+    const rawLeftPx = clientX - rect.left - padLeft - resizerWidth / 2;
+    const clampedPx = Math.max(minPanePx, Math.min(availableWidth - minPanePx, rawLeftPx));
+    const ratio = (clampedPx / availableWidth) * 100;
+    setSplitRatio(ratio, false);
+  };
+
+  dom.workspaceResizer.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    dragging = true;
+    dom.workspaceResizer.classList.add("is-dragging");
+    document.body.classList.add("is-resizing-columns");
+    dom.workspaceResizer.setPointerCapture(e.pointerId);
+    closeReportAutocomplete();
+  });
+
+  dom.workspaceResizer.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    updateFromClientX(e.clientX);
+  });
+
+  const finishDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    dom.workspaceResizer.classList.remove("is-dragging");
+    document.body.classList.remove("is-resizing-columns");
+    if (e && dom.workspaceResizer.hasPointerCapture(e.pointerId)) {
+      dom.workspaceResizer.releasePointerCapture(e.pointerId);
+    }
+    const current = parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio"));
+    setSplitRatio(Number.isFinite(current) ? current : DEFAULT_SPLIT_RATIO, true);
+  };
+
+  dom.workspaceResizer.addEventListener("pointerup", finishDrag);
+  dom.workspaceResizer.addEventListener("pointercancel", finishDrag);
+
+  dom.workspaceResizer.addEventListener("dblclick", () => {
+    setSplitRatio(DEFAULT_SPLIT_RATIO, true);
+    showToast("已重設左右欄位寬度");
+  });
+
+  dom.workspaceResizer.addEventListener("keydown", (e) => {
+    const current = parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio")) || DEFAULT_SPLIT_RATIO;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setSplitRatio(current - 2, true);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setSplitRatio(current + 2, true);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setSplitRatio(DEFAULT_SPLIT_RATIO, true);
+      showToast("已重設左右欄位寬度");
+    }
+  });
+}
+
+function loadHeaderVisibility() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_HEADER_HIDDEN) === "true";
+    setHeaderHidden(saved);
+  } catch (err) {
+    console.warn("讀取標題列狀態失敗:", err);
+  }
+}
+
+function setHeaderHidden(hidden) {
+  document.body.classList.toggle("header-hidden", hidden);
+  if (dom.appHeader) {
+    dom.appHeader.hidden = hidden;
+  }
+  if (dom.showHeaderBtn) {
+    dom.showHeaderBtn.hidden = !hidden;
+  }
+  if (hidden) {
+    closeSettingsPanel();
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY_HEADER_HIDDEN, String(hidden));
+  } catch (err) {
+    console.warn("儲存標題列狀態失敗:", err);
+  }
 }
 
 function loadTheme() {
@@ -738,41 +906,257 @@ function createInlineEditorRow({ initialText = "", initialType = "abnormal", pla
   return row;
 }
 
-function renderCategories() {
-  closeContextMenu();
-  const query = state.searchQuery.trim().toLowerCase();
-  dom.categoriesContainer.innerHTML = "";
+function getSearchTokens(query) {
+  const parts = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return [...new Set(parts)];
+}
 
-  state.categories.forEach((cat) => {
-    const filteredPhrases = cat.phrases.filter((p) => {
-      if (!query) return true;
-      return p.en.toLowerCase().includes(query);
+function matchesSearchTokens(phraseText, catTitle, tokens) {
+  if (tokens.length === 0) return true;
+  const hayPhrase = phraseText.toLowerCase();
+  const hayCat = catTitle.toLowerCase();
+  return tokens.every((tok) => hayPhrase.includes(tok) || hayCat.includes(tok));
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function appendHighlightedText(container, text, tokens) {
+  if (!tokens || tokens.length === 0) {
+    container.textContent = text;
+    return;
+  }
+  const sorted = [...tokens].sort((a, b) => b.length - a.length);
+  const regex = new RegExp(`(${sorted.map(escapeRegExp).join("|")})`, "gi");
+  const segments = text.split(regex);
+  segments.forEach((seg, idx) => {
+    if (!seg) return;
+    if (idx % 2 === 1) {
+      const mark = document.createElement("mark");
+      mark.className = "search-highlight";
+      mark.textContent = seg;
+      container.appendChild(mark);
+    } else {
+      container.appendChild(document.createTextNode(seg));
+    }
+  });
+}
+
+function clearSearch(focusInput = false) {
+  state.searchQuery = "";
+  state.kbActiveIndex = -1;
+  if (dom.phraseSearchInput) {
+    dom.phraseSearchInput.value = "";
+    if (focusInput) {
+      dom.phraseSearchInput.focus();
+    }
+  }
+  renderCategories();
+}
+
+function clearCategorySelections(categoryId) {
+  const cat = state.categories.find((c) => c.id === categoryId);
+  if (!cat) return;
+  const checkedInCat = cat.phrases.filter((p) => state.checkedIds.has(p.id));
+  if (checkedInCat.length === 0) return;
+
+  pushUndoSnapshot(`清除 ${cat.title} 已選片語`);
+  checkedInCat.forEach((p) => removeCheckedId(p.id));
+  renderCategories();
+  updateReportOutput();
+  showToast(`已清除 ${CATEGORY_SHORT_LABELS[cat.id] || cat.title} 的 ${checkedInCat.length} 項勾選`);
+}
+
+function renderCategoryFilterBar() {
+  if (!dom.categoryFilterBar) return;
+  dom.categoryFilterBar.innerHTML = "";
+  const isSearching = getSearchTokens(state.searchQuery).length > 0;
+  const totalSelected = state.checkedIds.size;
+
+  const makePill = ({ id, label, count = 0, showCount = false, title = "" }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isActive = state.activeFilter === id;
+    btn.className = [
+      "filter-pill",
+      isActive ? "is-active" : "",
+      isSearching && isActive && id !== "all" ? "is-search-bypass" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(isActive));
+    if (title) btn.title = title;
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = label;
+    btn.appendChild(textSpan);
+
+    if (showCount || count > 0) {
+      const badge = document.createElement("span");
+      badge.className = "filter-pill-count";
+      badge.textContent = String(count);
+      btn.appendChild(badge);
+    }
+
+    btn.addEventListener("click", () => {
+      if (isSearching) {
+        state.searchQuery = "";
+        dom.phraseSearchInput.value = "";
+      }
+      state.activeFilter = state.activeFilter === id && id !== "all" ? "all" : id;
+      state.kbActiveIndex = -1;
+      renderCategories();
     });
 
-    if (query && filteredPhrases.length === 0 && state.addingCategoryId !== cat.id) {
+    return btn;
+  };
+
+  dom.categoryFilterBar.appendChild(makePill({ id: "all", label: "全部" }));
+  dom.categoryFilterBar.appendChild(
+    makePill({
+      id: "selected",
+      label: "已勾選",
+      count: totalSelected,
+      showCount: true,
+      title: "僅顯示目前已勾選的片語",
+    })
+  );
+
+  state.categories.forEach((cat) => {
+    const checkedCount = cat.phrases.filter((p) => state.checkedIds.has(p.id)).length;
+    const shortLabel = CATEGORY_SHORT_LABELS[cat.id] || cat.title.split(" ")[0];
+    dom.categoryFilterBar.appendChild(
+      makePill({
+        id: cat.id,
+        label: shortLabel,
+        count: checkedCount,
+        title: `僅顯示 ${cat.title}`,
+      })
+    );
+  });
+}
+
+function updateKeyboardHighlight(scrollIntoView = true) {
+  const entries = state.visiblePhraseEntries;
+  const isSearching = getSearchTokens(state.searchQuery).length > 0;
+
+  entries.forEach((entry, idx) => {
+    const isActive = idx === state.kbActiveIndex;
+    entry.element.classList.toggle("is-kb-active", isActive);
+    const existingHint = entry.element.querySelector(".kb-enter-hint");
+    if (isActive && isSearching) {
+      if (!existingHint) {
+        const hint = document.createElement("span");
+        hint.className = "kb-enter-hint";
+        hint.textContent = "↵";
+        entry.element.appendChild(hint);
+      }
+    } else if (existingHint) {
+      existingHint.remove();
+    }
+  });
+
+  if (scrollIntoView && state.kbActiveIndex >= 0 && entries[state.kbActiveIndex]) {
+    entries[state.kbActiveIndex].element.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }
+}
+
+function toggleKeyboardActivePhrase() {
+  const entries = state.visiblePhraseEntries;
+  if (entries.length === 0) return;
+  const idx = state.kbActiveIndex >= 0 && state.kbActiveIndex < entries.length ? state.kbActiveIndex : 0;
+  const target = entries[idx];
+  if (!target) return;
+
+  const willCheck = !state.checkedIds.has(target.phrase.id);
+  state.kbActiveIndex = idx;
+  handlePhraseToggle(target.categoryId, target.phrase, willCheck);
+
+  if (document.activeElement === dom.phraseSearchInput && state.searchQuery.trim()) {
+    dom.phraseSearchInput.select();
+  }
+}
+
+function renderCategories() {
+  closeContextMenu();
+  const tokens = getSearchTokens(state.searchQuery);
+  const isSearching = tokens.length > 0;
+
+  renderCategoryFilterBar();
+
+  dom.categoriesContainer.innerHTML = "";
+  state.visiblePhraseEntries = [];
+
+  state.categories.forEach((cat) => {
+    if (!isSearching && state.activeFilter !== "all" && state.activeFilter !== "selected" && state.activeFilter !== cat.id) {
+      return;
+    }
+
+    const filteredPhrases = cat.phrases.filter((p) => {
+      if (isSearching) {
+        return matchesSearchTokens(p.en, cat.title, tokens);
+      }
+      if (state.activeFilter === "selected") {
+        return state.checkedIds.has(p.id);
+      }
+      return true;
+    });
+
+    if ((isSearching || state.activeFilter === "selected") && filteredPhrases.length === 0 && state.addingCategoryId !== cat.id) {
       return;
     }
 
     const checkedInCat = cat.phrases.filter((p) => state.checkedIds.has(p.id)).length;
+    const isCollapsed = !isSearching && state.activeFilter === "all" && state.collapsedCategories.has(cat.id) && state.addingCategoryId !== cat.id;
 
     const card = document.createElement("div");
-    card.className = "category-card";
+    card.className = `category-card${isCollapsed ? " is-collapsed" : ""}`;
 
-    // 分類標題列與「+」新增按鈕
+    // 分類標題列（點擊可折疊）與「+」新增按鈕
     const header = document.createElement("div");
     header.className = "category-header";
 
-    const titleEl = document.createElement("div");
-    titleEl.className = "category-title";
-    titleEl.textContent = cat.title;
+    const titleBtn = document.createElement("button");
+    titleBtn.type = "button";
+    titleBtn.className = "category-title-btn";
+    titleBtn.setAttribute("aria-expanded", String(!isCollapsed));
+    titleBtn.innerHTML = `
+      <span class="category-chevron" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </span>
+    `;
+    const titleText = document.createElement("span");
+    titleText.textContent = cat.title;
+    titleBtn.appendChild(titleText);
+    titleBtn.addEventListener("click", () => {
+      if (state.collapsedCategories.has(cat.id)) {
+        state.collapsedCategories.delete(cat.id);
+      } else {
+        state.collapsedCategories.add(cat.id);
+      }
+      renderCategories();
+    });
 
     const headerActions = document.createElement("div");
     headerActions.className = "category-header-actions";
 
     if (checkedInCat > 0) {
-      const countBadge = document.createElement("span");
+      const countBadge = document.createElement("button");
+      countBadge.type = "button";
       countBadge.className = "category-count";
-      countBadge.textContent = `${checkedInCat} selected`;
+      countBadge.textContent = `${checkedInCat} selected ×`;
+      countBadge.title = `點擊取消 ${cat.title} 的所有已勾選片語`;
+      countBadge.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearCategorySelections(cat.id);
+      });
       headerActions.appendChild(countBadge);
     }
 
@@ -781,94 +1165,161 @@ function renderCategories() {
     addInCatBtn.className = "btn-cat-add";
     addInCatBtn.textContent = "+";
     addInCatBtn.title = `Add phrase to ${cat.title}`;
-    addInCatBtn.addEventListener("click", () => {
+    addInCatBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.collapsedCategories.delete(cat.id);
       state.addingCategoryId = state.addingCategoryId === cat.id ? null : cat.id;
       state.editingPhraseId = null;
       renderCategories();
     });
     headerActions.appendChild(addInCatBtn);
 
-    header.appendChild(titleEl);
+    header.appendChild(titleBtn);
     header.appendChild(headerActions);
     card.appendChild(header);
 
-    const list = document.createElement("div");
-    list.className = "phrase-list";
+    if (!isCollapsed) {
+      const list = document.createElement("div");
+      list.className = "phrase-list";
 
-    // 若正在此分類內新增片語，顯示行內新增表單
-    if (state.addingCategoryId === cat.id) {
-      const addRow = createInlineEditorRow({
-        initialText: "",
-        initialType: cat.id === "lines" ? "device" : "abnormal",
-        placeholder: `Add phrase to ${cat.title}...`,
-        onSave: (val, type) => {
-          addPhrase(cat.id, val, type, true);
-        },
-        onCancel: () => {
-          state.addingCategoryId = null;
-          renderCategories();
-        },
-      });
-      list.appendChild(addRow);
-    }
-
-    filteredPhrases.forEach((phrase) => {
-      // 若該片語正在編輯中，顯示行內編輯器
-      if (state.editingPhraseId === phrase.id) {
-        const editRow = createInlineEditorRow({
-          initialText: phrase.en,
-          initialType: phrase.type,
+      // 若正在此分類內新增片語，顯示行內新增表單
+      if (state.addingCategoryId === cat.id) {
+        const addRow = createInlineEditorRow({
+          initialText: "",
+          initialType: cat.id === "lines" ? "device" : "abnormal",
+          placeholder: `Add phrase to ${cat.title}...`,
           onSave: (val, type) => {
-            updatePhrase(cat.id, phrase.id, val, type);
+            addPhrase(cat.id, val, type, true);
           },
           onCancel: () => {
-            state.editingPhraseId = null;
+            state.addingCategoryId = null;
             renderCategories();
           },
         });
-        list.appendChild(editRow);
-        return;
+        list.appendChild(addRow);
       }
 
-      const isChecked = state.checkedIds.has(phrase.id);
-      const label = document.createElement("label");
-      label.className = [
-        "phrase-item",
-        isChecked ? "is-checked" : "",
-        phrase.type === "abnormal" ? "is-abnormal" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
+      filteredPhrases.forEach((phrase) => {
+        // 若該片語正在編輯中，顯示行內編輯器
+        if (state.editingPhraseId === phrase.id) {
+          const editRow = createInlineEditorRow({
+            initialText: phrase.en,
+            initialType: phrase.type,
+            onSave: (val, type) => {
+              updatePhrase(cat.id, phrase.id, val, type);
+            },
+            onCancel: () => {
+              state.editingPhraseId = null;
+              renderCategories();
+            },
+          });
+          list.appendChild(editRow);
+          return;
+        }
 
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = isChecked;
-      checkbox.addEventListener("change", (e) => {
-        handlePhraseToggle(cat.id, phrase, e.target.checked);
+        const isChecked = state.checkedIds.has(phrase.id);
+        const label = document.createElement("label");
+        label.className = [
+          "phrase-item",
+          isChecked ? "is-checked" : "",
+          phrase.type === "abnormal" ? "is-abnormal" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = isChecked;
+        checkbox.addEventListener("change", (e) => {
+          handlePhraseToggle(cat.id, phrase, e.target.checked);
+        });
+
+        const typeDot = document.createElement("span");
+        typeDot.className = `phrase-type-dot is-${phrase.type || "abnormal"}`;
+        typeDot.setAttribute("aria-hidden", "true");
+
+        const content = document.createElement("div");
+        content.className = "phrase-content";
+
+        const enEl = document.createElement("div");
+        enEl.className = "phrase-en";
+        appendHighlightedText(enEl, phrase.en, tokens);
+        content.appendChild(enEl);
+
+        // 右鍵開啟 Edit / Delete 選單
+        label.addEventListener("contextmenu", (e) => {
+          openContextMenu(e, cat.id, phrase.id, label);
+        });
+
+        label.appendChild(checkbox);
+        label.appendChild(typeDot);
+        label.appendChild(content);
+
+        list.appendChild(label);
+        state.visiblePhraseEntries.push({ categoryId: cat.id, phrase, element: label });
       });
 
-      const content = document.createElement("div");
-      content.className = "phrase-content";
+      card.appendChild(list);
+    }
 
-      const enEl = document.createElement("div");
-      enEl.className = "phrase-en";
-      enEl.textContent = phrase.en;
-      content.appendChild(enEl);
-
-      // 右鍵開啟 Edit / Delete 選單
-      label.addEventListener("contextmenu", (e) => {
-        openContextMenu(e, cat.id, phrase.id, label);
-      });
-
-      label.appendChild(checkbox);
-      label.appendChild(content);
-
-      list.appendChild(label);
-    });
-
-    card.appendChild(list);
     dom.categoriesContainer.appendChild(card);
   });
+
+  // 更新搜尋列右側狀態（筆數 / 清除鍵 / 快捷鍵提示）
+  if (dom.clearSearchBtn && dom.searchMatchCount && dom.searchShortcutHint) {
+    dom.clearSearchBtn.hidden = !isSearching;
+    dom.searchMatchCount.hidden = !isSearching;
+    dom.searchShortcutHint.hidden = isSearching;
+    if (isSearching) {
+      dom.searchMatchCount.textContent = `${state.visiblePhraseEntries.length} 筆`;
+    }
+  }
+
+  // 鍵盤導覽高亮索引同步
+  if (isSearching) {
+    if (state.visiblePhraseEntries.length === 0) {
+      state.kbActiveIndex = -1;
+    } else if (state.kbActiveIndex < 0 || state.kbActiveIndex >= state.visiblePhraseEntries.length) {
+      state.kbActiveIndex = 0;
+    }
+  } else if (state.kbActiveIndex >= state.visiblePhraseEntries.length) {
+    state.kbActiveIndex = -1;
+  }
+  updateKeyboardHighlight(false);
+
+  // 空狀態提示
+  if (state.visiblePhraseEntries.length === 0 && !state.addingCategoryId) {
+    const empty = document.createElement("div");
+    empty.className = "empty-search-state";
+    const msg = document.createElement("div");
+    const actionBtn = document.createElement("button");
+    actionBtn.type = "button";
+    actionBtn.className = "btn btn-outline btn-sm";
+
+    if (isSearching) {
+      msg.textContent = `找不到符合「${state.searchQuery.trim()}」的片語`;
+      actionBtn.textContent = "清除搜尋";
+      actionBtn.addEventListener("click", () => clearSearch(true));
+    } else if (state.activeFilter === "selected") {
+      msg.textContent = "目前尚未勾選任何片語";
+      actionBtn.textContent = "顯示全部片語";
+      actionBtn.addEventListener("click", () => {
+        state.activeFilter = "all";
+        renderCategories();
+      });
+    } else {
+      msg.textContent = "此分類目前沒有片語";
+      actionBtn.textContent = "顯示全部分類";
+      actionBtn.addEventListener("click", () => {
+        state.activeFilter = "all";
+        renderCategories();
+      });
+    }
+
+    empty.appendChild(msg);
+    empty.appendChild(actionBtn);
+    dom.categoriesContainer.appendChild(empty);
+  }
 }
 
 function getSelectedPhraseEntries() {
@@ -1109,6 +1560,272 @@ function updateReportOutput() {
   dom.reportOutput.value = generated;
   state.isManuallyEdited = false;
   dom.manualEditBanner.hidden = true;
+  closeReportAutocomplete();
+}
+
+// 報告區手動輸入候選片語 (Autocomplete)
+function closeReportAutocomplete() {
+  if (!dom.reportAutocomplete) return;
+  dom.reportAutocomplete.hidden = true;
+  dom.reportAutocomplete.innerHTML = "";
+  state.reportAc.items = [];
+  state.reportAc.activeIndex = 0;
+}
+
+function getTextareaCaretTop(textarea, position) {
+  const mirror = document.createElement("div");
+  const style = window.getComputedStyle(textarea);
+  const props = [
+    "boxSizing",
+    "width",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "tabSize",
+  ];
+  mirror.style.position = "absolute";
+  mirror.style.visibility = "hidden";
+  mirror.style.pointerEvents = "none";
+  mirror.style.top = "0";
+  mirror.style.left = "-9999px";
+  mirror.style.whiteSpace = "pre-wrap";
+  mirror.style.wordWrap = "break-word";
+  mirror.style.overflow = "hidden";
+  props.forEach((p) => {
+    mirror.style[p] = style[p];
+  });
+
+  const beforeText = textarea.value.slice(0, position);
+  mirror.textContent = beforeText;
+  const marker = document.createElement("span");
+  marker.textContent = "\u200b";
+  mirror.appendChild(marker);
+  document.body.appendChild(mirror);
+
+  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5 || 22;
+  const caretBottom = marker.offsetTop + lineHeight - textarea.scrollTop;
+  document.body.removeChild(mirror);
+  return { caretBottom, lineHeight };
+}
+
+function getReportAutocompleteContext() {
+  const ta = dom.reportOutput;
+  if (!ta) return null;
+  if (ta.selectionStart !== ta.selectionEnd) return null;
+
+  const caret = ta.selectionStart;
+  const value = ta.value;
+  const lineStart = value.lastIndexOf("\n", caret - 1) + 1;
+  const nextNewline = value.indexOf("\n", caret);
+  const lineEnd = nextNewline === -1 ? value.length : nextNewline;
+
+  // 若游標後方同列仍有非空白文字，避免編輯句中時干擾
+  if (value.slice(caret, lineEnd).trim().length > 0) return null;
+
+  const lineBeforeCaret = value.slice(lineStart, caret);
+  // 擷取行首既有的條列前綴（例如 "- ", "• ", "* ", "1. "）
+  const prefixMatch = lineBeforeCaret.match(/^(\s*(?:[-•*]\s+|\d+\.\s+)?)/);
+  const prefix = prefixMatch ? prefixMatch[1] : "";
+  const rawQuery = lineBeforeCaret.slice(prefix.length);
+  const trimmed = rawQuery.trim();
+  if (trimmed.length < 2) return null;
+
+  const lineIndex = value.slice(0, lineStart).split("\n").length - 1;
+  return {
+    query: trimmed,
+    lineStart,
+    replaceEnd: caret,
+    prefix,
+    lineIndex,
+  };
+}
+
+function findReportAutocompleteCandidates(query) {
+  const tokens = getSearchTokens(query);
+  if (tokens.length === 0) return [];
+  const lowerQuery = query.toLowerCase();
+  const firstTok = tokens[0];
+
+  const matches = [];
+  state.categories.forEach((cat) => {
+    cat.phrases.forEach((phrase) => {
+      if (!matchesSearchTokens(phrase.en, cat.title, tokens)) return;
+      // 若已完整輸入該片語，不再重複提示
+      if (phrase.en.toLowerCase() === lowerQuery) return;
+      const lowerPhrase = phrase.en.toLowerCase();
+      const startsWith = lowerPhrase.startsWith(firstTok) ? 0 : 1;
+      const isChecked = state.checkedIds.has(phrase.id) ? 1 : 0;
+      matches.push({
+        categoryId: cat.id,
+        categoryLabel: CATEGORY_SHORT_LABELS[cat.id] || cat.title.split(" ")[0],
+        phrase,
+        isChecked: Boolean(isChecked),
+        score: startsWith * 10 + isChecked,
+      });
+    });
+  });
+
+  matches.sort((a, b) => a.score - b.score);
+  return matches.slice(0, 7);
+}
+
+function renderReportAutocompleteHighlight() {
+  if (!dom.reportAutocomplete || dom.reportAutocomplete.hidden) return;
+  const items = dom.reportAutocomplete.querySelectorAll(".report-ac-item");
+  items.forEach((el, idx) => {
+    const isActive = idx === state.reportAc.activeIndex;
+    el.classList.toggle("is-active", isActive);
+    el.setAttribute("aria-selected", String(isActive));
+    if (isActive) {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function updateReportAutocomplete() {
+  if (!dom.reportAutocomplete || document.activeElement !== dom.reportOutput) {
+    closeReportAutocomplete();
+    return;
+  }
+
+  const ctx = getReportAutocompleteContext();
+  if (!ctx) {
+    closeReportAutocomplete();
+    return;
+  }
+
+  const candidates = findReportAutocompleteCandidates(ctx.query);
+  if (candidates.length === 0) {
+    closeReportAutocomplete();
+    return;
+  }
+
+  const tokens = getSearchTokens(ctx.query);
+  state.reportAc = {
+    items: candidates,
+    activeIndex: 0,
+    lineStart: ctx.lineStart,
+    replaceEnd: ctx.replaceEnd,
+    prefix: ctx.prefix,
+    lineIndex: ctx.lineIndex,
+  };
+
+  dom.reportAutocomplete.innerHTML = "";
+
+  const list = document.createElement("div");
+  list.className = "report-ac-list";
+
+  candidates.forEach((item, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `report-ac-item${idx === 0 ? " is-active" : ""}`;
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", String(idx === 0));
+
+    const dot = document.createElement("span");
+    dot.className = `phrase-type-dot is-${item.phrase.type || "abnormal"}`;
+    dot.setAttribute("aria-hidden", "true");
+
+    const textEl = document.createElement("span");
+    textEl.className = "report-ac-text";
+    appendHighlightedText(textEl, item.phrase.en, tokens);
+
+    const meta = document.createElement("span");
+    meta.className = "report-ac-meta";
+
+    if (item.isChecked) {
+      const checkedTag = document.createElement("span");
+      checkedTag.className = "report-ac-checked";
+      checkedTag.textContent = "已選";
+      meta.appendChild(checkedTag);
+    }
+
+    const catTag = document.createElement("span");
+    catTag.className = "report-ac-cat";
+    catTag.textContent = item.categoryLabel;
+    meta.appendChild(catTag);
+
+    btn.appendChild(dot);
+    btn.appendChild(textEl);
+    btn.appendChild(meta);
+
+    btn.addEventListener("mouseenter", () => {
+      state.reportAc.activeIndex = idx;
+      renderReportAutocompleteHighlight();
+    });
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      applyReportAutocompleteItem(idx);
+    });
+
+    list.appendChild(btn);
+  });
+
+  const footer = document.createElement("div");
+  footer.className = "report-ac-footer";
+  footer.innerHTML = `<span>候選片語 (${candidates.length})</span><span>↑↓ 選擇 · Tab / Enter 插入 · Esc 關閉</span>`;
+
+  dom.reportAutocomplete.appendChild(list);
+  dom.reportAutocomplete.appendChild(footer);
+  dom.reportAutocomplete.hidden = false;
+
+  // 依游標垂直位置定位候選清單
+  const { caretBottom } = getTextareaCaretTop(dom.reportOutput, ctx.replaceEnd);
+  const taHeight = dom.reportOutput.offsetHeight;
+  const clampedTop = Math.max(28, Math.min(caretBottom + 4, taHeight + 4));
+  dom.reportAutocomplete.style.top = `${clampedTop}px`;
+}
+
+function resolveBulletPrefixForInsert(existingPrefix, lineStart) {
+  if (existingPrefix && existingPrefix.trim().length > 0) {
+    return existingPrefix;
+  }
+  // 若所在列位於標頭之後（前面已有空行），自動補上目前設定的條列符號
+  const beforeLines = dom.reportOutput.value.slice(0, lineStart).split("\n");
+  const hasBlankSeparator = beforeLines.some((l) => l.trim() === "");
+  if (!hasBlankSeparator && beforeLines.length <= 2) {
+    return existingPrefix || "";
+  }
+  const bulletStyle = dom.bulletStyleSelect ? dom.bulletStyleSelect.value : "- ";
+  if (bulletStyle === "number") {
+    const numberedAbove = beforeLines.filter((l) => /^\s*\d+\.\s+/.test(l)).length;
+    return `${numberedAbove + 1}. `;
+  }
+  return bulletStyle;
+}
+
+function applyReportAutocompleteItem(index) {
+  const item = state.reportAc.items[index];
+  if (!item) return;
+
+  const ta = dom.reportOutput;
+  const { lineStart, replaceEnd, prefix } = state.reportAc;
+  const finalPrefix = resolveBulletPrefixForInsert(prefix, lineStart);
+  const insertion = `${finalPrefix}${item.phrase.en}`;
+
+  const before = ta.value.slice(0, lineStart);
+  const after = ta.value.slice(replaceEnd);
+  ta.value = `${before}${insertion}${after}`;
+
+  const nextCaret = before.length + insertion.length;
+  ta.focus();
+  ta.setSelectionRange(nextCaret, nextCaret);
+
+  state.isManuallyEdited = true;
+  dom.manualEditBanner.hidden = false;
+  closeReportAutocomplete();
 }
 
 async function writeTextToClipboard(text) {
@@ -1494,16 +2211,100 @@ function bindEvents() {
   });
   dom.resetPhrasesBtn.addEventListener("click", resetCategoriesToDefault);
 
-  // 搜尋過濾
+  // 搜尋過濾與鍵盤快速導覽選擇
   dom.phraseSearchInput.addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
+    state.kbActiveIndex = state.searchQuery.trim() ? 0 : -1;
     renderCategories();
   });
 
-  // 右側文字框手動編輯偵測
+  dom.phraseSearchInput.addEventListener("keydown", (e) => {
+    const count = state.visiblePhraseEntries.length;
+    if (e.key === "ArrowDown") {
+      if (count === 0) return;
+      e.preventDefault();
+      state.kbActiveIndex = state.kbActiveIndex < 0 ? 0 : (state.kbActiveIndex + 1) % count;
+      updateKeyboardHighlight(true);
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      if (count === 0) return;
+      e.preventDefault();
+      state.kbActiveIndex = state.kbActiveIndex <= 0 ? count - 1 : state.kbActiveIndex - 1;
+      updateKeyboardHighlight(true);
+      return;
+    }
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (count > 0 && (state.searchQuery.trim() || state.kbActiveIndex >= 0)) {
+        e.preventDefault();
+        toggleKeyboardActivePhrase();
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (state.searchQuery) {
+        clearSearch(true);
+      } else {
+        dom.phraseSearchInput.blur();
+        state.kbActiveIndex = -1;
+        updateKeyboardHighlight(false);
+      }
+    }
+  });
+
+  if (dom.clearSearchBtn) {
+    dom.clearSearchBtn.addEventListener("click", () => clearSearch(true));
+  }
+
+  // 右側文字框手動編輯偵測與候選片語提示
   dom.reportOutput.addEventListener("input", () => {
     state.isManuallyEdited = true;
     dom.manualEditBanner.hidden = false;
+    updateReportAutocomplete();
+  });
+
+  dom.reportOutput.addEventListener("keydown", (e) => {
+    if (!dom.reportAutocomplete || dom.reportAutocomplete.hidden) return;
+    const count = state.reportAc.items.length;
+    if (count === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      state.reportAc.activeIndex = (state.reportAc.activeIndex + 1) % count;
+      renderReportAutocompleteHighlight();
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      state.reportAc.activeIndex = (state.reportAc.activeIndex - 1 + count) % count;
+      renderReportAutocompleteHighlight();
+      return;
+    }
+    if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      applyReportAutocompleteItem(state.reportAc.activeIndex);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeReportAutocomplete();
+    }
+  });
+
+  dom.reportOutput.addEventListener("blur", () => {
+    closeReportAutocomplete();
+  });
+
+  dom.reportOutput.addEventListener("scroll", () => {
+    if (dom.reportAutocomplete && !dom.reportAutocomplete.hidden) {
+      updateReportAutocomplete();
+    }
+  });
+
+  dom.reportOutput.addEventListener("click", () => {
+    closeReportAutocomplete();
   });
 
   dom.resyncBtn.addEventListener("click", () => {
@@ -1512,9 +2313,29 @@ function bindEvents() {
     showToast("已依左側勾選重新同步報告");
   });
 
-  // Send 按鈕與快捷鍵 (Ctrl+Z 復原、Ctrl+Enter 複製、Esc 關閉選單)
+  // Send 按鈕與快捷鍵 (/ 或 Ctrl+K 搜尋、Ctrl+Z 復原、Ctrl+Enter 複製、Esc 關閉選單)
   dom.sendReportBtn.addEventListener("click", sendReportViaAhk);
   document.addEventListener("keydown", (e) => {
+    const activeEl = document.activeElement;
+    const isEditableInput =
+      activeEl &&
+      ((activeEl.tagName === "INPUT" &&
+        !["checkbox", "radio", "button", "submit"].includes(activeEl.type)) ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.isContentEditable);
+
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      dom.phraseSearchInput.focus();
+      dom.phraseSearchInput.select();
+      return;
+    }
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !isEditableInput) {
+      e.preventDefault();
+      dom.phraseSearchInput.focus();
+      dom.phraseSearchInput.select();
+      return;
+    }
     if (e.key === "Escape") {
       if (!dom.phraseContextMenu.hidden) {
         closeContextMenu();
@@ -1526,7 +2347,6 @@ function bindEvents() {
       }
     }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
-      const activeEl = document.activeElement;
       const isTextInput =
         activeEl &&
         ((activeEl.tagName === "INPUT" &&
@@ -1594,6 +2414,17 @@ function bindEvents() {
     const current = document.documentElement.getAttribute("data-theme");
     setTheme(current === "dark" ? "light" : "dark");
   });
+
+  // 頂部標題列隱藏 / 顯示切換
+  if (dom.hideHeaderBtn) {
+    dom.hideHeaderBtn.addEventListener("click", () => setHeaderHidden(true));
+  }
+  if (dom.showHeaderBtn) {
+    dom.showHeaderBtn.addEventListener("click", () => setHeaderHidden(false));
+  }
+
+  // 左右欄位寬度拖曳調整
+  initWorkspaceResizer();
 }
 
 document.addEventListener("DOMContentLoaded", init);

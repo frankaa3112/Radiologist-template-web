@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="app-header">
+  <header class="app-header" id="appHeader">
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -85,35 +85,84 @@
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        id="hideHeaderBtn"
+        class="btn btn-ghost header-toggle-btn"
+        title="隱藏頂部標題列以節省空間"
+        aria-label="隱藏頂部標題列"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+        <span>隱藏</span>
+      </button>
     </div>
   </header>
+
+  <button
+    type="button"
+    id="showHeaderBtn"
+    class="header-restore-tab"
+    title="顯示頂部標題列與設定"
+    aria-label="顯示頂部標題列"
+    hidden
+  >
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+    <span>顯示標題列</span>
+  </button>
 
   <main class="workspace">
     <!-- 左側欄位：檢查資訊與常用片語 Checkbox -->
     <section class="left-panel" aria-label="常用片語選單">
-      <!-- 頂部快速範本與搜尋 -->
+      <!-- 頂部快速範本、搜尋與分類篩選 -->
       <div class="toolbar-card">
-        <div class="preset-row">
-          <button type="button" id="presetNormalBtn" class="btn btn-primary-soft">
-            ✓ 套用正常 CXR 範本
-          </button>
-          <button type="button" id="clearAllBtn" class="btn btn-outline">
-            清除全部勾選
-          </button>
+        <div class="toolbar-top-row">
+          <div class="preset-row">
+            <button type="button" id="presetNormalBtn" class="btn btn-primary-soft">
+              ✓ 正常範本
+            </button>
+            <button type="button" id="clearAllBtn" class="btn btn-outline">
+              清除勾選
+            </button>
+          </div>
+          <div class="search-box">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="phraseSearchInput"
+              placeholder="搜尋片語 (支援多關鍵字，↑↓ 選擇、Enter 勾選)"
+              autocomplete="off"
+              aria-label="搜尋片語關鍵字"
+            />
+            <div class="search-meta">
+              <span id="searchMatchCount" class="search-match-count" hidden></span>
+              <button
+                type="button"
+                id="clearSearchBtn"
+                class="search-clear-btn"
+                title="清除搜尋 (Esc)"
+                aria-label="清除搜尋"
+                hidden
+              >
+                ×
+              </button>
+              <kbd id="searchShortcutHint" class="search-kbd" title="按 / 或 Ctrl+K 快速搜尋">/</kbd>
+            </div>
+          </div>
         </div>
-        <div class="search-box">
-          <input
-            type="search"
-            id="phraseSearchInput"
-            placeholder="搜尋片語關鍵字 (例如: effusion, consolidation, cardiomegaly...)"
-            autocomplete="off"
-          />
-        </div>
+        <div id="categoryFilterBar" class="category-filter-bar" role="tablist" aria-label="分類篩選"></div>
       </div>
 
-      <!-- 投照設定 (Projection / View) -->
+      <!-- 投照與前期比較設定 (Projection / View & Comparison) -->
       <div class="config-card">
-        <div class="field-group">
+        <div class="field-group field-group-inline">
           <label for="viewSelect">Projection / View</label>
           <select id="viewSelect">
             <option value="Chest PA view:" selected>Chest PA view:</option>
@@ -122,10 +171,9 @@
             <option value="Chest PA and lateral views:">Chest PA and lateral views:</option>
           </select>
         </div>
-      </div>
 
-      <!-- 前期比較設定 (Comparison) -->
-      <div class="config-card">
+        <div class="config-divider"></div>
+
         <div class="field-group">
           <div class="field-label-row">
             <label class="inline-check comparison-main-check">
@@ -166,12 +214,37 @@
       <div id="categoriesContainer" class="categories-container"></div>
     </section>
 
+    <!-- 左右欄位寬度調整拖曳條 -->
+    <div
+      id="workspaceResizer"
+      class="workspace-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="拖曳調整左右欄位寬度（雙擊重設）"
+      tabindex="0"
+      title="拖曳調整左右欄位寬度（雙擊重設預設比例）"
+    >
+      <span class="workspace-resizer-grip" aria-hidden="true"></span>
+    </div>
+
     <!-- 右側欄位：即時完整報告呈現 -->
     <section class="right-panel" aria-label="完整報告預覽">
       <div class="report-card">
         <div class="report-header">
           <div>
             <h2>完整報告 (Report Output)</h2>
+          </div>
+          <div
+            id="manualEditBanner"
+            class="manual-edit-pill"
+            title="目前包含手動編輯內容（再次勾選左側片語將會重新同步產生）"
+            hidden
+          >
+            <span class="manual-edit-dot" aria-hidden="true"></span>
+            <span>已手動編輯</span>
+            <button type="button" id="resyncBtn" class="manual-edit-resync" title="捨棄手動編輯，依左側勾選重新同步報告">
+              ↺ 同步
+            </button>
           </div>
         </div>
 
@@ -183,10 +256,13 @@
             spellcheck="false"
             aria-label="CXR 完整報告內容"
           ></textarea>
-          <div id="manualEditBanner" class="manual-edit-banner" hidden>
-            <span>⚠️ 目前包含手動編輯內容（再次勾選左側片語將會重新同步產生）</span>
-            <button type="button" id="resyncBtn" class="btn-link">立即重新同步</button>
-          </div>
+          <div
+            id="reportAutocomplete"
+            class="report-autocomplete"
+            role="listbox"
+            aria-label="報告候選片語"
+            hidden
+          ></div>
         </div>
 
         <div class="report-footer">
