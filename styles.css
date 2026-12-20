@@ -2301,3 +2301,495 @@ body.is-resizing-columns * {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+
+/* ==========================================================================
+   Multi-Exam Switcher & Exam Manager Modal
+   ========================================================================== */
+
+.exam-switcher-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  box-shadow: var(--shadow-card);
+  padding: 0.45rem 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.exam-tabs-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.exam-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.exam-tab:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+
+.exam-tab.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(56, 139, 253, 0.28);
+}
+
+.exam-modality-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.04rem 0.3rem;
+  border-radius: 4px;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.exam-modality-badge.mod-xr {
+  background-color: rgba(56, 139, 253, 0.16);
+  color: #58a6ff;
+}
+
+.exam-modality-badge.mod-ct {
+  background-color: rgba(163, 113, 247, 0.18);
+  color: #bc8cff;
+}
+
+.exam-modality-badge.mod-mri {
+  background-color: rgba(46, 160, 67, 0.18);
+  color: #56d364;
+}
+
+.exam-modality-badge.mod-us {
+  background-color: rgba(210, 153, 34, 0.2);
+  color: #e3b341;
+}
+
+.exam-modality-badge.mod-other {
+  background-color: rgba(139, 148, 158, 0.2);
+  color: var(--text-secondary);
+}
+
+:root[data-theme="light"] .exam-modality-badge.mod-xr {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+:root[data-theme="light"] .exam-modality-badge.mod-ct {
+  background-color: #f3e8ff;
+  color: #7e22ce;
+}
+
+:root[data-theme="light"] .exam-modality-badge.mod-mri {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+:root[data-theme="light"] .exam-modality-badge.mod-us {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.exam-tab.is-active .exam-modality-badge {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.exam-switcher-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.btn-xs {
+  padding: 0.26rem 0.55rem;
+  font-size: 0.76rem;
+  border-radius: 6px;
+}
+
+.exam-action-btn {
+  white-space: nowrap;
+}
+
+/* Add Category Footer */
+.add-category-footer {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 0.1rem;
+}
+
+.add-category-btn {
+  width: 100%;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--text-secondary);
+  padding: 0.45rem 0.75rem;
+}
+
+.add-category-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+/* Exam Manager Modal */
+.exam-modal-dialog {
+  max-width: 620px;
+}
+
+.exam-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.exam-form-row {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.exam-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.exam-form-field-grow {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.exam-form-field-modality {
+  flex: 0 0 130px;
+}
+
+.exam-form-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.required-star {
+  color: var(--tag-abnormal-text);
+}
+
+.exam-form-field input[type="text"],
+.exam-form-field select,
+.exam-form-field textarea {
+  width: 100%;
+  padding: 0.42rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-family: inherit;
+}
+
+.exam-form-field textarea {
+  resize: vertical;
+  min-height: 68px;
+  line-height: 1.45;
+  font-family: "Consolas", "SFMono-Regular", Menlo, Monaco, monospace;
+  font-size: 0.8rem;
+}
+
+.exam-form-field input[type="text"]:focus,
+.exam-form-field select:focus,
+.exam-form-field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.exam-cats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.exam-cats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.exam-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-elevated);
+}
+
+.exam-cat-title-input {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.exam-cat-short-input {
+  flex: 0 0 105px;
+}
+
+.exam-cat-phrase-count {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 0 0.25rem;
+}
+
+.exam-cat-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.exam-cat-icon-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.exam-cat-icon-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.exam-cat-icon-btn.danger:hover:not(:disabled) {
+  border-color: var(--border-checked-abnormal);
+  color: var(--tag-abnormal-text);
+  background-color: var(--tag-abnormal-bg);
+}
+
+.exam-cat-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Default-Selected Phrases Picker in Exam Modal & Inline Phrase Editor */
+.exam-modal-dialog .modal-footer .btn {
+  white-space: nowrap;
+}
+
+.exam-defaults-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.exam-defaults-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 0.45rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-input);
+}
+
+.exam-defaults-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.exam-defaults-group-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0.1rem 0.2rem;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.exam-default-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0.35rem;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  transition: background-color 0.12s ease;
+  user-select: none;
+}
+
+.exam-default-item:hover {
+  background-color: var(--bg-hover);
+}
+
+.exam-default-item.is-checked {
+  background-color: var(--bg-checked);
+}
+
+.exam-default-item input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.exam-default-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-default-type-pill {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.04rem 0.32rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.exam-default-type-pill.type-normal {
+  background-color: var(--tag-normal-bg);
+  color: var(--tag-normal-text);
+}
+
+.exam-default-type-pill.type-abnormal {
+  background-color: var(--tag-abnormal-bg);
+  color: var(--tag-abnormal-text);
+}
+
+.exam-default-type-pill.type-device {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.phrase-edit-default-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.25rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.phrase-edit-default-check:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.phrase-edit-default-check input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+/* Phrase Reordering (Drag & Drop + Modal Controls) */
+.phrase-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  letter-spacing: -0.1em;
+  line-height: 1;
+  padding: 0.1rem 0.12rem;
+  margin-left: -0.15rem;
+  cursor: grab;
+  opacity: 0.28;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.phrase-item:hover .phrase-drag-handle,
+.phrase-drag-handle:hover {
+  opacity: 0.9;
+  color: var(--accent);
+}
+
+.phrase-item.is-dragging-phrase {
+  opacity: 0.42;
+}
+
+.phrase-item.is-drop-before {
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
+
+.phrase-item.is-drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+.phrase-list.is-drop-target {
+  background-color: var(--accent-soft);
+  border-radius: 6px;
+}
+
+.context-menu-item:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.exam-default-reorder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  flex-shrink: 0;
+}
+
+.exam-default-reorder .exam-cat-icon-btn {
+  width: 20px;
+  height: 20px;
+  font-size: 0.72rem;
+}

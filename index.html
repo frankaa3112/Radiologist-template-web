@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CXR 放射科結構化報告助手 | Radiology Report Builder</title>
+  <title>放射科結構化報告助手 | Radiology Report Builder</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,7 +19,7 @@
         </svg>
       </div>
       <div>
-        <p class="subtitle">Chest X-Ray Structured Reporting Builder</p>
+        <p id="appSubtitle" class="subtitle">Radiology Structured Reporting Builder</p>
       </div>
     </div>
 
@@ -121,8 +121,8 @@
             <button type="button" id="openPicklistModalBtn" class="btn btn-ghost btn-sm settings-action-btn" title="編輯 {side}、{lobe}、{cert} 等快捷變數群組與複選設定">
               ⚙ 編輯快捷變數群組
             </button>
-            <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-sm settings-reset-btn" title="將所有分類片語還原為系統預設值">
-              ↺ 還原預設片語庫
+            <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-sm settings-reset-btn" title="將目前檢查的分類與片語還原為系統預設值">
+              ↺ 還原目前檢查預設值
             </button>
           </div>
         </div>
@@ -158,8 +158,31 @@
   </button>
 
   <main class="workspace">
-    <!-- 左側欄位：檢查資訊與常用片語 Checkbox -->
+    <!-- 左側欄位：檢查切換、檢查資訊與常用片語 Checkbox -->
     <section class="left-panel" aria-label="常用片語選單">
+      <!-- 檢查項目切換列 (CXR / KUB / CT / MRI / 自訂) -->
+      <div class="exam-switcher-card" aria-label="檢查項目切換">
+        <div id="examTabsContainer" class="exam-tabs-list" role="tablist" aria-label="選擇檢查項目"></div>
+        <div class="exam-switcher-actions">
+          <button
+            type="button"
+            id="editCurrentExamBtn"
+            class="btn btn-ghost btn-xs exam-action-btn"
+            title="編輯目前檢查的名稱、投照/Protocol 選項與分類"
+          >
+            ✎ 編輯
+          </button>
+          <button
+            type="button"
+            id="addExamBtn"
+            class="btn btn-primary-soft btn-xs exam-action-btn"
+            title="新增自訂檢查模板（如 L-Spine MRI、Knee XR 等）"
+          >
+            + 新增檢查
+          </button>
+        </div>
+      </div>
+
       <!-- 頂部快速範本、搜尋與分類篩選 -->
       <div class="toolbar-card">
         <div class="toolbar-top-row">
@@ -205,7 +228,7 @@
       <!-- 投照與前期比較設定 (Projection / View & Comparison) -->
       <div class="config-card">
         <div class="field-group field-group-inline">
-          <label for="viewSelect">Projection / View</label>
+          <label id="viewSelectLabel" for="viewSelect">Projection / View</label>
           <select id="viewSelect">
             <option value="Chest PA view:" selected>Chest PA view:</option>
             <option value="Chest AP view:">Chest AP view:</option>
@@ -254,6 +277,13 @@
 
       <!-- 分類片語 Checkbox 列表 -->
       <div id="categoriesContainer" class="categories-container"></div>
+
+      <!-- 快速新增分類 -->
+      <div class="add-category-footer">
+        <button type="button" id="addCategoryBtn" class="btn btn-outline btn-sm add-category-btn" title="在目前檢查中新增一個解剖/系統分類">
+          + 新增分類
+        </button>
+      </div>
     </section>
 
     <!-- 左右欄位寬度調整拖曳條 -->
@@ -303,7 +333,7 @@
           <div
             id="reportEditor"
             class="report-editor has-wrap-guide"
-            aria-label="CXR 完整報告編輯區（支援拖曳調整列點順序）"
+            aria-label="完整報告編輯區（支援拖曳調整列點順序）"
           ></div>
           <div
             id="reportAutocomplete"
@@ -351,6 +381,8 @@
   <!-- 片語右鍵選單 -->
   <div id="phraseContextMenu" class="context-menu" role="menu" hidden>
     <button type="button" id="ctxEditBtn" class="context-menu-item" role="menuitem">Edit</button>
+    <button type="button" id="ctxMoveUpBtn" class="context-menu-item" role="menuitem">Move Up ↑</button>
+    <button type="button" id="ctxMoveDownBtn" class="context-menu-item" role="menuitem">Move Down ↓</button>
     <button type="button" id="ctxDeleteBtn" class="context-menu-item danger" role="menuitem">Delete</button>
   </div>
 
@@ -465,8 +497,110 @@
     </div>
   </div>
 
+  <!-- 檢查模板新增 / 編輯視窗 -->
+  <div id="examModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="examModalTitle" hidden>
+    <div class="modal-dialog exam-modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="examModalTitle">新增檢查模板</h3>
+          <p id="examModalSubtitle" class="modal-subtitle">自訂檢查名稱、Modality、投照 / Protocol 選項與系統分類。</p>
+        </div>
+        <button type="button" id="closeExamModalBtn" class="modal-close-btn" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body exam-modal-body">
+        <div id="examCloneSourceRow" class="exam-form-field">
+          <label for="examCloneSourceSelect">起始範本（選填）</label>
+          <select id="examCloneSourceSelect">
+            <option value="">從空白檢查開始</option>
+          </select>
+        </div>
+
+        <div class="exam-form-row">
+          <div class="exam-form-field exam-form-field-grow">
+            <label for="examNameInput">檢查簡稱 <span class="required-star">*</span></label>
+            <input type="text" id="examNameInput" placeholder="例如：L-Spine MRI、Knee XR、Neck CT" autocomplete="off" />
+          </div>
+          <div class="exam-form-field exam-form-field-modality">
+            <label for="examModalitySelect">Modality</label>
+            <select id="examModalitySelect">
+              <option value="XR">X-Ray</option>
+              <option value="CT">CT</option>
+              <option value="MRI">MRI</option>
+              <option value="US">Ultrasound</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="exam-form-row">
+          <div class="exam-form-field exam-form-field-grow">
+            <label for="examFullNameInput">完整名稱 / 副標題（選填）</label>
+            <input type="text" id="examFullNameInput" placeholder="例如：Lumbar Spine MRI" autocomplete="off" />
+          </div>
+          <div class="exam-form-field exam-form-field-grow">
+            <label for="examComparisonPrefixInput">Comparison 前綴</label>
+            <input type="text" id="examComparisonPrefixInput" placeholder="例如：Compared with previous L-Spine MRI:" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="exam-form-field">
+          <label for="examViewsTextarea">投照 / Protocol 下拉選項（每行一項，將作為報告第一行標題）</label>
+          <textarea
+            id="examViewsTextarea"
+            rows="3"
+            placeholder="例如：&#10;MRI of the lumbar spine without IV contrast:&#10;MRI of the lumbar spine without and with IV contrast:"
+          ></textarea>
+        </div>
+
+        <div class="exam-form-field">
+          <div class="exam-cats-header">
+            <label>系統 / 解剖分類</label>
+            <button type="button" id="examAddCategoryRowBtn" class="btn btn-primary-soft btn-xs">+ 新增分類</button>
+          </div>
+          <div id="examCategoriesEditorList" class="exam-cats-list"></div>
+        </div>
+
+        <div id="examDefaultPhrasesField" class="exam-form-field">
+          <div class="exam-cats-header">
+            <label>片語順序與預設勾選（正常範本）</label>
+            <div class="exam-defaults-actions">
+              <button
+                type="button"
+                id="examSyncCurrentCheckedBtn"
+                class="btn btn-ghost btn-xs"
+                title="將目前主畫面已勾選的片語設為預設"
+              >
+                套用目前勾選
+              </button>
+              <button
+                type="button"
+                id="examClearDefaultsBtn"
+                class="btn btn-ghost btn-xs"
+                title="取消所有預設勾選"
+              >
+                全部取消
+              </button>
+            </div>
+          </div>
+          <div id="examDefaultPhrasesList" class="exam-defaults-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-left">
+          <button type="button" id="duplicateExamBtn" class="btn btn-outline btn-sm" hidden>⧉ 複製此檢查</button>
+          <button type="button" id="deleteExamBtn" class="btn btn-outline btn-sm settings-reset-btn" hidden>刪除檢查</button>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" id="cancelExamModalBtn" class="btn btn-outline btn-sm">取消</button>
+          <button type="button" id="saveExamModalBtn" class="btn btn-primary btn-sm">儲存檢查</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="templates.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

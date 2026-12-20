@@ -1,276 +1,13 @@
-// CXR 放射科結構化報告助手 - 核心邏輯
+// 放射科結構化報告助手 - 核心邏輯（支援 CXR、KUB、CT、MRI 及自訂檢查）
+// 內建檢查模板 (DEFAULT_EXAMS, MODALITY_OPTIONS) 定義於 templates.js
 
-const DEFAULT_CATEGORIES = [
-  {
-    id: "lung",
-    title: "Lung Parenchyma & Airways",
-    phrases: [
-      {
-        id: "lung_normal_1",
-        title: "No active consolidation",
-        en: "No definite active lung consolidation.",
-        type: "normal",
-        defaultChecked: true,
-      },
-      {
-        id: "lung_normal_2",
-        title: "Clear bilateral lungs",
-        en: "Clear bilateral lung fields without active infiltration.",
-        type: "normal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_1",
-        title: "Increased lung markings",
-        en: "Increased bilateral lung markings.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_2",
-        title: "Bilateral lower infiltration",
-        en: "Increased infiltration in bilateral lower lung fields.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_3",
-        title: "Patchy opacity (lobe)",
-        en: "Patchy opacity in the {RLL|RML|RUL|LLL|LUL|bilateral lower lung zones}; {probably|likely|consistent with|favor} pneumonia or atelectasis.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_4",
-        title: "Consolidation (lobe)",
-        en: "Consolidation in the {lobe}, {cert} pneumonia.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_5",
-        title: "Pulmonary congestion / edema",
-        en: "{Mild|Moderate|Marked} pulmonary congestion / interstitial pulmonary edema.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_6",
-        title: "Subsegmental atelectasis",
-        en: "Subsegmental atelectasis at {bilateral lower lungs|RLL|LLL|RML|RUL|LUL}.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_7",
-        title: "Apical fibrotic changes",
-        en: "Fibrotic changes at {bilateral apical lungs|right apical lung|left apical lung}, {favor|probably|consistent with} post-inflammatory change.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "lung_abn_8",
-        title: "Hyperinflation / COPD",
-        en: "Hyperinflation of bilateral lungs, compatible with COPD.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-    ],
-  },
-  {
-    id: "pleura",
-    title: "Pleura & Diaphragm",
-    phrases: [
-      {
-        id: "pleura_normal_1",
-        title: "Clear CP angles",
-        en: "Clear bilateral costophrenic angles.",
-        type: "normal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_normal_2",
-        title: "No pneumothorax",
-        en: "No obvious pneumothorax.",
-        type: "normal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_abn_1",
-        title: "CP angle blunting / effusion",
-        en: "Blunting of the {right costophrenic angle|left costophrenic angle|bilateral costophrenic angles}, {suspect|favor|probably|likely|consistent with} {mild|moderate|marked} pleural effusion.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_abn_2",
-        title: "Pleural effusion (side)",
-        en: "{Right|Left|Bilateral} {mild|moderate|marked} pleural effusion.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_abn_3",
-        title: "Pneumothorax (side)",
-        en: "{Right|Left|Bilateral} pneumothorax.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_abn_4",
-        title: "Apical pleural thickening",
-        en: "Pleural thickening at {bilateral|right|left} apical region(s).",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "pleura_abn_5",
-        title: "Elevated hemidiaphragm",
-        en: "Elevation of the {right|left} hemidiaphragm.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-    ],
-  },
-  {
-    id: "heart",
-    title: "Heart & Mediastinum",
-    phrases: [
-      {
-        id: "heart_normal_1",
-        title: "Normal heart size",
-        en: "Normal heart size.",
-        type: "normal",
-        defaultChecked: true,
-      },
-      {
-        id: "heart_normal_2",
-        title: "Unremarkable mediastinum",
-        en: "Unremarkable mediastinal contour.",
-        type: "normal",
-        defaultChecked: false,
-      },
-      {
-        id: "heart_abn_1",
-        title: "Borderline cardiomegaly",
-        en: "Borderline cardiomegaly.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "heart_abn_2",
-        title: "Cardiomegaly",
-        en: "Cardiomegaly.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "heart_abn_3",
-        title: "Atherosclerotic aortic arch",
-        en: "Tortuosity and calcification of the aortic arch, {favor|consistent with|probably} atherosclerotic change.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "heart_abn_4",
-        title: "Widened upper mediastinum",
-        en: "Widening of the upper mediastinum.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-    ],
-  },
-  {
-    id: "bone",
-    title: "Bony Structures & Soft Tissues",
-    phrases: [
-      {
-        id: "bone_normal_1",
-        title: "Unremarkable bony structures",
-        en: "The bony structures are unremarkable.",
-        type: "normal",
-        defaultChecked: true,
-      },
-      {
-        id: "bone_abn_1",
-        title: "T-spine degenerative change",
-        en: "Degenerative change of the thoracic spine with marginal spur formation.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "bone_abn_2",
-        title: "Mild T-spine scoliosis",
-        en: "Mild scoliosis of the thoracic spine.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "bone_abn_3",
-        title: "Old rib fracture(s)",
-        en: "Old healed rib fracture(s).",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-      {
-        id: "bone_abn_4",
-        title: "Subcutaneous emphysema",
-        en: "Subcutaneous emphysema at the chest wall.",
-        type: "abnormal",
-        defaultChecked: false,
-      },
-    ],
-  },
-  {
-    id: "lines",
-    title: "Tubes, Lines & Devices",
-    phrases: [
-      {
-        id: "line_1",
-        title: "ETT in place",
-        en: "Endotracheal tube in place, tip at appropriate position above the carina.",
-        type: "device",
-        defaultChecked: false,
-      },
-      {
-        id: "line_2",
-        title: "NG tube in place",
-        en: "Nasogastric tube in place, tip below the left hemidiaphragm.",
-        type: "device",
-        defaultChecked: false,
-      },
-      {
-        id: "line_3",
-        title: "IJV CVC (side)",
-        en: "Central venous catheter via {right|left} internal jugular vein, tip at lower SVC.",
-        type: "device",
-        defaultChecked: false,
-      },
-      {
-        id: "line_4",
-        title: "Port-A catheter",
-        en: "Port-A catheter in place, tip at cavoatrial junction.",
-        type: "device",
-        defaultChecked: false,
-      },
-      {
-        id: "line_5",
-        title: "Pacemaker (side)",
-        en: "Pacemaker in situ at {left|right} upper chest wall.",
-        type: "device",
-        defaultChecked: false,
-      },
-      {
-        id: "line_6",
-        title: "Post median sternotomy",
-        en: "Post median sternotomy with wire fixation.",
-        type: "device",
-        defaultChecked: false,
-      },
-    ],
-  },
-];
+const DEFAULT_CATEGORIES =
+  typeof DEFAULT_EXAMS !== "undefined" && Array.isArray(DEFAULT_EXAMS) && DEFAULT_EXAMS[0]
+    ? DEFAULT_EXAMS[0].categories
+    : [];
 
+const STORAGE_KEY_EXAMS = "rad_exams_data_v1";
+const STORAGE_KEY_ACTIVE_EXAM = "rad_active_exam_v1";
 const STORAGE_KEY_CATEGORIES = "cxr_categories_data_v2";
 const STORAGE_KEY_THEME = "cxr_report_theme_v1";
 const STORAGE_KEY_HEADER_HIDDEN = "cxr_header_hidden_v1";
@@ -288,10 +25,11 @@ const STORAGE_KEY_GIST_ID = "cxr_gist_id_v1";
 const STORAGE_KEY_GIST_AUTO_SYNC = "cxr_gist_auto_sync_v1";
 const STORAGE_KEY_GIST_LAST_SYNC = "cxr_gist_last_sync_v1";
 const GIST_SETTINGS_FILENAME = "cxr-report-settings.json";
-const GIST_SETTINGS_DESCRIPTION = "CXR Radiology Report Builder - Cloud Settings & Templates";
+const GIST_SETTINGS_DESCRIPTION = "Radiology Report Builder - Cloud Settings & Exam Templates";
 const DEFAULT_SPLIT_RATIO = 54.5;
 const DEFAULT_LINE_WRAP_WIDTH = 81;
-const BASE_DOC_TITLE = "CXR 放射科結構化報告助手 | Radiology Report Builder";
+const BASE_DOC_TITLE = "放射科結構化報告助手 | Radiology Report Builder";
+// 保留 CXR_ 前綴以完全相容現有 AutoHotkey 腳本 (fetch_pacs_dates.ahk / send_report.ahk)
 const PACS_SECRET_PREFIX = "CXR_PACS_FETCH";
 const SEND_REPORT_SECRET_PREFIX = "CXR_SEND_REPORT";
 const MAX_UNDO_HISTORY = 50;
@@ -491,6 +229,10 @@ function getPhraseSearchableText(phrase) {
 
 // 應用程式狀態
 const state = {
+  exams: [],
+  activeExamId: "cxr",
+  examModalMode: "add", // "add" | "edit"
+  examModalDraftCategories: [],
   categories: [],
   picklistGroups: [],
   picklistDraftGroups: [],
@@ -518,6 +260,7 @@ const state = {
   isManuallyEdited: false,
   editingPhraseId: null, // 正在編輯的片語 ID
   addingCategoryId: null, // 正在分類內新增片語的分類 ID
+  draggingPhrase: null, // 正在拖曳排序的片語 { categoryId, phraseId }
   contextTarget: null, // 右鍵選單目標 { categoryId, phraseId, element }
   pacsDates: [], // 從 INFINITT PACS 擷取的舊片清單 [{ date, exam, label }]
   selectedPacsLabel: null,
@@ -551,6 +294,33 @@ const state = {
 
 // DOM 元素參照
 const dom = {
+  appSubtitle: document.getElementById("appSubtitle"),
+  examTabsContainer: document.getElementById("examTabsContainer"),
+  editCurrentExamBtn: document.getElementById("editCurrentExamBtn"),
+  addExamBtn: document.getElementById("addExamBtn"),
+  addCategoryBtn: document.getElementById("addCategoryBtn"),
+  viewSelectLabel: document.getElementById("viewSelectLabel"),
+  examModal: document.getElementById("examModal"),
+  examModalTitle: document.getElementById("examModalTitle"),
+  examModalSubtitle: document.getElementById("examModalSubtitle"),
+  closeExamModalBtn: document.getElementById("closeExamModalBtn"),
+  examCloneSourceRow: document.getElementById("examCloneSourceRow"),
+  examCloneSourceSelect: document.getElementById("examCloneSourceSelect"),
+  examNameInput: document.getElementById("examNameInput"),
+  examModalitySelect: document.getElementById("examModalitySelect"),
+  examFullNameInput: document.getElementById("examFullNameInput"),
+  examComparisonPrefixInput: document.getElementById("examComparisonPrefixInput"),
+  examViewsTextarea: document.getElementById("examViewsTextarea"),
+  examAddCategoryRowBtn: document.getElementById("examAddCategoryRowBtn"),
+  examCategoriesEditorList: document.getElementById("examCategoriesEditorList"),
+  examDefaultPhrasesField: document.getElementById("examDefaultPhrasesField"),
+  examDefaultPhrasesList: document.getElementById("examDefaultPhrasesList"),
+  examSyncCurrentCheckedBtn: document.getElementById("examSyncCurrentCheckedBtn"),
+  examClearDefaultsBtn: document.getElementById("examClearDefaultsBtn"),
+  duplicateExamBtn: document.getElementById("duplicateExamBtn"),
+  deleteExamBtn: document.getElementById("deleteExamBtn"),
+  cancelExamModalBtn: document.getElementById("cancelExamModalBtn"),
+  saveExamModalBtn: document.getElementById("saveExamModalBtn"),
   workspace: document.querySelector(".workspace"),
   workspaceResizer: document.getElementById("workspaceResizer"),
   categoriesContainer: document.getElementById("categoriesContainer"),
@@ -625,6 +395,8 @@ const dom = {
   themeLabel: document.getElementById("themeLabel"),
   phraseContextMenu: document.getElementById("phraseContextMenu"),
   ctxEditBtn: document.getElementById("ctxEditBtn"),
+  ctxMoveUpBtn: document.getElementById("ctxMoveUpBtn"),
+  ctxMoveDownBtn: document.getElementById("ctxMoveDownBtn"),
   ctxDeleteBtn: document.getElementById("ctxDeleteBtn"),
   toast: document.getElementById("toast"),
 };
@@ -632,7 +404,6 @@ const dom = {
 let toastTimer = null;
 
 function init() {
-  document.title = BASE_DOC_TITLE;
   state.cloudSync.suppressAutoSync = true;
   loadTheme();
   loadHeaderVisibility();
@@ -643,13 +414,16 @@ function init() {
   loadSmartExcludePreference();
   loadReportSyncModePreference();
   loadPicklistGroups();
-  loadCategories();
+  loadExams();
+  loadActiveExamId();
+  syncActiveExamUI();
   loadCloudSyncConfig();
   state.cloudSync.suppressAutoSync = false;
   applyNormalPreset(false);
   state.lastViewValue = dom.viewSelect.value;
   state.lastBulletStyle = dom.bulletStyleSelect.value;
   bindEvents();
+  renderExamTabs();
   renderCategories();
   updateReportOutput();
   checkCloudSyncOnStartup();
@@ -1046,46 +820,119 @@ function setTheme(theme) {
   }
 }
 
-function cloneDefaultCategories() {
-  return DEFAULT_CATEGORIES.map((cat) => ({
+function cloneCategories(categories) {
+  return (categories || []).map((cat) => ({
     id: cat.id,
     title: cat.title,
-    phrases: cat.phrases.map((p) => ({
-      id: p.id,
-      title: typeof p.title === "string" ? p.title : "",
-      en: p.en,
-      type: p.type,
-      defaultChecked: Boolean(p.defaultChecked),
-    })),
+    shortLabel: typeof cat.shortLabel === "string" ? cat.shortLabel : "",
+    phrases: Array.isArray(cat.phrases)
+      ? cat.phrases.map((p) => ({
+          id: p.id,
+          title: typeof p.title === "string" ? p.title : "",
+          en: p.en,
+          type: p.type,
+          defaultChecked: Boolean(p.defaultChecked),
+        }))
+      : [],
   }));
 }
 
-function getDefaultPhraseMap() {
+function cloneExam(exam) {
+  const modality = String(exam.modality || "OTHER").toUpperCase();
+  const views = Array.isArray(exam.views)
+    ? exam.views.map((v) => String(v || "").trim()).filter(Boolean)
+    : [];
+  const name = String(exam.name || "Custom Exam").trim() || "Custom Exam";
+  return {
+    id: String(exam.id || `exam_${Date.now()}`),
+    name,
+    fullName: typeof exam.fullName === "string" ? exam.fullName.trim() : "",
+    modality,
+    viewLabel:
+      typeof exam.viewLabel === "string" && exam.viewLabel.trim()
+        ? exam.viewLabel.trim()
+        : modality === "XR"
+          ? "Projection / View"
+          : "Protocol / Technique",
+    views: views.length > 0 ? views : [`${name}:`],
+    comparisonPrefix:
+      typeof exam.comparisonPrefix === "string" && exam.comparisonPrefix.trim()
+        ? exam.comparisonPrefix.trim()
+        : `Compared with previous ${name}:`,
+    isBuiltIn: Boolean(exam.isBuiltIn),
+    categories: cloneCategories(exam.categories),
+  };
+}
+
+function cloneExams(exams) {
+  return (exams || []).map(cloneExam);
+}
+
+function cloneDefaultExams() {
+  const source = typeof DEFAULT_EXAMS !== "undefined" && Array.isArray(DEFAULT_EXAMS) ? DEFAULT_EXAMS : [];
+  return cloneExams(source);
+}
+
+function getDefaultExamById(examId) {
+  const source = typeof DEFAULT_EXAMS !== "undefined" && Array.isArray(DEFAULT_EXAMS) ? DEFAULT_EXAMS : [];
+  return source.find((e) => e.id === examId) || null;
+}
+
+function getDefaultPhraseMap(examId = "cxr") {
   const map = new Map();
-  DEFAULT_CATEGORIES.forEach((cat) => {
-    cat.phrases.forEach((p) => {
+  const targetExam = getDefaultExamById(examId);
+  const cats = targetExam ? targetExam.categories : DEFAULT_CATEGORIES;
+  (cats || []).forEach((cat) => {
+    (cat.phrases || []).forEach((p) => {
       map.set(p.id, p);
     });
   });
   return map;
 }
 
-function loadCategories() {
+function getActiveExam() {
+  if (!Array.isArray(state.exams) || state.exams.length === 0) {
+    state.exams = cloneDefaultExams();
+  }
+  let found = state.exams.find((e) => e.id === state.activeExamId);
+  if (!found) {
+    found = state.exams[0];
+    state.activeExamId = found ? found.id : "cxr";
+  }
+  return found;
+}
+
+function loadExams() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+    const raw = localStorage.getItem(STORAGE_KEY_EXAMS);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const defaultMap = getDefaultPhraseMap();
-        let migrated = false;
-        state.categories = parsed.map((cat) => ({
-          ...cat,
+        state.exams = cloneExams(parsed);
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn("讀取檢查模板庫失敗，使用預設檢查:", err);
+  }
+
+  // 初次升級：載入所有內建檢查，並自動遷移舊版 CXR 自訂片語
+  state.exams = cloneDefaultExams();
+  try {
+    const legacyRaw = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+    if (legacyRaw) {
+      const parsed = JSON.parse(legacyRaw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const defaultMap = getDefaultPhraseMap("cxr");
+        const migratedCats = parsed.map((cat) => ({
+          id: cat.id,
+          title: cat.title,
+          shortLabel: typeof cat.shortLabel === "string" ? cat.shortLabel : CATEGORY_SHORT_LABELS[cat.id] || "",
           phrases: Array.isArray(cat.phrases)
             ? cat.phrases.map((p) => {
                 if (typeof p.title === "string") {
                   return p;
                 }
-                migrated = true;
                 const def = defaultMap.get(p.id);
                 const fallbackTitle = def && def.en === p.en && typeof def.title === "string" ? def.title : "";
                 return {
@@ -1095,25 +942,600 @@ function loadCategories() {
               })
             : [],
         }));
-        if (migrated) {
-          saveCategories();
+        const cxrExam = state.exams.find((e) => e.id === "cxr");
+        if (cxrExam) {
+          cxrExam.categories = cloneCategories(migratedCats);
         }
-        return;
       }
     }
   } catch (err) {
-    console.warn("讀取片語庫失敗，使用預設片語:", err);
+    console.warn("遷移舊版 CXR 片語庫失敗:", err);
   }
-  state.categories = cloneDefaultCategories();
+}
+
+function saveExams() {
+  try {
+    localStorage.setItem(STORAGE_KEY_EXAMS, JSON.stringify(state.exams));
+    const cxrExam = state.exams.find((e) => e.id === "cxr");
+    if (cxrExam) {
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(cxrExam.categories));
+    }
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存檢查模板庫失敗:", err);
+  }
+}
+
+function loadActiveExamId() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_ACTIVE_EXAM);
+    if (saved && state.exams.some((e) => e.id === saved)) {
+      state.activeExamId = saved;
+      return;
+    }
+  } catch (err) {
+    console.warn("讀取目前檢查項目失敗:", err);
+  }
+  state.activeExamId = state.exams[0] ? state.exams[0].id : "cxr";
+}
+
+function saveActiveExamId() {
+  try {
+    localStorage.setItem(STORAGE_KEY_ACTIVE_EXAM, state.activeExamId);
+  } catch (err) {
+    console.warn("儲存目前檢查項目失敗:", err);
+  }
 }
 
 function saveCategories() {
-  try {
-    localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(state.categories));
-    notifyLocalDataChanged();
-  } catch (err) {
-    console.warn("儲存片語庫失敗:", err);
+  const activeExam = getActiveExam();
+  if (activeExam) {
+    activeExam.categories = state.categories;
   }
+  saveExams();
+}
+
+function syncActiveExamUI() {
+  const exam = getActiveExam();
+  if (!exam) return;
+
+  state.categories = exam.categories;
+
+  if (dom.appSubtitle) {
+    dom.appSubtitle.textContent = exam.fullName
+      ? `${exam.name} · ${exam.fullName} — Structured Reporting Builder`
+      : `${exam.name} — Structured Reporting Builder`;
+  }
+
+  if (dom.viewSelectLabel) {
+    dom.viewSelectLabel.textContent =
+      exam.viewLabel || (exam.modality === "XR" ? "Projection / View" : "Protocol / Technique");
+  }
+
+  if (dom.viewSelect) {
+    const views = Array.isArray(exam.views) && exam.views.length > 0 ? exam.views : [`${exam.name}:`];
+    dom.viewSelect.innerHTML = "";
+    views.forEach((v, idx) => {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      if (idx === 0) opt.selected = true;
+      dom.viewSelect.appendChild(opt);
+    });
+    state.lastViewValue = dom.viewSelect.value;
+  }
+
+  if (dom.resetPhrasesBtn) {
+    const hasDefault = Boolean(getDefaultExamById(exam.id));
+    dom.resetPhrasesBtn.hidden = !hasDefault;
+    dom.resetPhrasesBtn.textContent = `↺ 還原 ${exam.name} 預設片語`;
+  }
+
+  updateDocumentTitle();
+}
+
+function renderExamTabs() {
+  if (!dom.examTabsContainer) return;
+  dom.examTabsContainer.innerHTML = "";
+
+  state.exams.forEach((exam) => {
+    const isActive = exam.id === state.activeExamId;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `exam-tab${isActive ? " is-active" : ""}`;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(isActive));
+    btn.title = exam.fullName ? `${exam.name} (${exam.fullName})` : exam.name;
+
+    const modKey = String(exam.modality || "OTHER").toLowerCase();
+    const badge = document.createElement("span");
+    badge.className = `exam-modality-badge mod-${["xr", "ct", "mri", "us"].includes(modKey) ? modKey : "other"}`;
+    badge.textContent = exam.modality || "OTHER";
+    btn.appendChild(badge);
+
+    const label = document.createElement("span");
+    label.textContent = exam.name;
+    btn.appendChild(label);
+
+    btn.addEventListener("click", () => {
+      if (exam.id !== state.activeExamId) {
+        switchExam(exam.id);
+      }
+    });
+
+    dom.examTabsContainer.appendChild(btn);
+  });
+}
+
+function switchExam(examId) {
+  const target = state.exams.find((e) => e.id === examId);
+  if (!target) return;
+
+  closeContextMenu();
+  closeFieldPopover();
+  closeReportAutocomplete();
+
+  state.activeExamId = target.id;
+  saveActiveExamId();
+
+  // 切換檢查時重設暫時性編輯與篩選狀態
+  state.searchQuery = "";
+  if (dom.phraseSearchInput) dom.phraseSearchInput.value = "";
+  state.activeFilter = "all";
+  state.collapsedCategories.clear();
+  state.kbActiveIndex = -1;
+  state.editingPhraseId = null;
+  state.addingCategoryId = null;
+  state.selectedBlockIds.clear();
+  state.lastSelectedBlockId = null;
+  state.undoStack = [];
+  state.isManuallyEdited = false;
+  if (dom.manualEditBanner) dom.manualEditBanner.hidden = true;
+
+  syncActiveExamUI();
+  renderExamTabs();
+  applyNormalPreset(false);
+  renderCategories();
+  updateReportOutput(false);
+  showToast(`已切換至 ${target.name}${target.fullName ? ` (${target.fullName})` : ""}`);
+}
+
+function renderExamCategoriesEditor() {
+  if (!dom.examCategoriesEditorList) return;
+  dom.examCategoriesEditorList.innerHTML = "";
+
+  if (state.examModalDraftCategories.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.style.padding = "0.75rem";
+    empty.textContent = "尚未建立分類，請點擊右上角「+ 新增分類」。";
+    dom.examCategoriesEditorList.appendChild(empty);
+    return;
+  }
+
+  state.examModalDraftCategories.forEach((cat, idx) => {
+    const row = document.createElement("div");
+    row.className = "exam-cat-row";
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.className = "exam-cat-title-input";
+    titleInput.placeholder = "分類完整標題（如 Discs & Canal）";
+    titleInput.value = cat.title || "";
+    titleInput.addEventListener("input", () => {
+      cat.title = titleInput.value;
+      renderExamDefaultPhrasesEditor();
+    });
+
+    const shortInput = document.createElement("input");
+    shortInput.type = "text";
+    shortInput.className = "exam-cat-short-input";
+    shortInput.placeholder = "簡短標籤";
+    shortInput.value = cat.shortLabel || "";
+    shortInput.addEventListener("input", () => {
+      cat.shortLabel = shortInput.value;
+    });
+
+    const countSpan = document.createElement("span");
+    countSpan.className = "exam-cat-phrase-count";
+    countSpan.textContent = `${(cat.phrases || []).length} 句`;
+
+    const actions = document.createElement("div");
+    actions.className = "exam-cat-row-actions";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "exam-cat-icon-btn";
+    upBtn.textContent = "↑";
+    upBtn.title = "上移分類";
+    upBtn.disabled = idx === 0;
+    upBtn.addEventListener("click", () => {
+      if (idx > 0) {
+        const tmp = state.examModalDraftCategories[idx - 1];
+        state.examModalDraftCategories[idx - 1] = state.examModalDraftCategories[idx];
+        state.examModalDraftCategories[idx] = tmp;
+        renderExamCategoriesEditor();
+        renderExamDefaultPhrasesEditor();
+      }
+    });
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "exam-cat-icon-btn";
+    downBtn.textContent = "↓";
+    downBtn.title = "下移分類";
+    downBtn.disabled = idx === state.examModalDraftCategories.length - 1;
+    downBtn.addEventListener("click", () => {
+      if (idx < state.examModalDraftCategories.length - 1) {
+        const tmp = state.examModalDraftCategories[idx + 1];
+        state.examModalDraftCategories[idx + 1] = state.examModalDraftCategories[idx];
+        state.examModalDraftCategories[idx] = tmp;
+        renderExamCategoriesEditor();
+        renderExamDefaultPhrasesEditor();
+      }
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "exam-cat-icon-btn danger";
+    delBtn.textContent = "×";
+    delBtn.title = "刪除此分類";
+    delBtn.addEventListener("click", () => {
+      if ((cat.phrases || []).length > 0) {
+        if (!window.confirm(`分類「${cat.title || "未命名"}」內含 ${cat.phrases.length} 句片語，確定要移除嗎？`)) {
+          return;
+        }
+      }
+      state.examModalDraftCategories.splice(idx, 1);
+      renderExamCategoriesEditor();
+      renderExamDefaultPhrasesEditor();
+    });
+
+    actions.append(upBtn, downBtn, delBtn);
+    row.append(titleInput, shortInput, countSpan, actions);
+    dom.examCategoriesEditorList.appendChild(row);
+  });
+}
+
+function renderExamDefaultPhrasesEditor() {
+  if (!dom.examDefaultPhrasesField || !dom.examDefaultPhrasesList) return;
+  dom.examDefaultPhrasesList.innerHTML = "";
+
+  const categoriesWithPhrases = state.examModalDraftCategories.filter(
+    (cat) => Array.isArray(cat.phrases) && cat.phrases.length > 0
+  );
+
+  if (categoriesWithPhrases.length === 0) {
+    dom.examDefaultPhrasesField.hidden = true;
+    return;
+  }
+
+  dom.examDefaultPhrasesField.hidden = false;
+  if (dom.examSyncCurrentCheckedBtn) {
+    dom.examSyncCurrentCheckedBtn.hidden = state.examModalMode !== "edit";
+  }
+
+  categoriesWithPhrases.forEach((cat) => {
+    const group = document.createElement("div");
+    group.className = "exam-defaults-group";
+
+    const groupTitle = document.createElement("div");
+    groupTitle.className = "exam-defaults-group-title";
+    groupTitle.textContent = cat.title.trim() || "未命名分類";
+    group.appendChild(groupTitle);
+
+    cat.phrases.forEach((phrase, pIdx) => {
+      const label = document.createElement("label");
+      label.className = `exam-default-item${phrase.defaultChecked ? " is-checked" : ""}`;
+      label.title = phrase.en;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(phrase.defaultChecked);
+      cb.addEventListener("change", () => {
+        phrase.defaultChecked = cb.checked;
+        label.classList.toggle("is-checked", cb.checked);
+      });
+
+      const textSpan = document.createElement("span");
+      textSpan.className = "exam-default-item-text";
+      textSpan.textContent = phrase.title ? `${phrase.title} — ${phrase.en}` : phrase.en;
+
+      const typePill = document.createElement("span");
+      const pType = phrase.type === "normal" || phrase.type === "device" ? phrase.type : "abnormal";
+      typePill.className = `exam-default-type-pill type-${pType}`;
+      typePill.textContent = pType === "normal" ? "Normal" : pType === "device" ? "Device" : "Abnormal";
+
+      const reorderBtns = document.createElement("span");
+      reorderBtns.className = "exam-default-reorder";
+
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.className = "exam-cat-icon-btn";
+      upBtn.textContent = "↑";
+      upBtn.title = "上移片語";
+      upBtn.disabled = pIdx === 0;
+      upBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pIdx > 0) {
+          const tmp = cat.phrases[pIdx - 1];
+          cat.phrases[pIdx - 1] = cat.phrases[pIdx];
+          cat.phrases[pIdx] = tmp;
+          renderExamDefaultPhrasesEditor();
+        }
+      });
+
+      const downBtn = document.createElement("button");
+      downBtn.type = "button";
+      downBtn.className = "exam-cat-icon-btn";
+      downBtn.textContent = "↓";
+      downBtn.title = "下移片語";
+      downBtn.disabled = pIdx === cat.phrases.length - 1;
+      downBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pIdx < cat.phrases.length - 1) {
+          const tmp = cat.phrases[pIdx + 1];
+          cat.phrases[pIdx + 1] = cat.phrases[pIdx];
+          cat.phrases[pIdx] = tmp;
+          renderExamDefaultPhrasesEditor();
+        }
+      });
+
+      reorderBtns.append(upBtn, downBtn);
+      label.append(cb, textSpan, typePill, reorderBtns);
+      group.appendChild(label);
+    });
+
+    dom.examDefaultPhrasesList.appendChild(group);
+  });
+}
+
+function openExamModal(mode = "add") {
+  if (!dom.examModal) return;
+  closeSettingsPanel();
+  closeContextMenu();
+  closeFieldPopover();
+
+  state.examModalMode = mode === "edit" ? "edit" : "add";
+  const activeExam = getActiveExam();
+
+  if (state.examModalMode === "edit" && activeExam) {
+    dom.examModalTitle.textContent = `編輯檢查模板：${activeExam.name}`;
+    dom.examModalSubtitle.textContent = "修改檢查名稱、Modality、投照 / Protocol 選項與系統分類。";
+    dom.examCloneSourceRow.hidden = true;
+    dom.examNameInput.value = activeExam.name || "";
+    dom.examModalitySelect.value = activeExam.modality || "OTHER";
+    dom.examFullNameInput.value = activeExam.fullName || "";
+    dom.examComparisonPrefixInput.value = activeExam.comparisonPrefix || "";
+    dom.examViewsTextarea.value = (activeExam.views || []).join("\n");
+    state.examModalDraftCategories = cloneCategories(activeExam.categories);
+    dom.duplicateExamBtn.hidden = false;
+    dom.deleteExamBtn.hidden = state.exams.length <= 1;
+    dom.saveExamModalBtn.textContent = "儲存變更";
+  } else {
+    dom.examModalTitle.textContent = "新增檢查模板";
+    dom.examModalSubtitle.textContent = "建立專屬檢查（如 L-Spine MRI、Knee XR、Neck CT 等），或複製現有模板快速修改。";
+    dom.examCloneSourceRow.hidden = false;
+
+    // 填入起始範本下拉選單
+    dom.examCloneSourceSelect.innerHTML = '<option value="">從空白檢查開始</option>';
+    state.exams.forEach((ex) => {
+      const opt = document.createElement("option");
+      opt.value = ex.id;
+      opt.textContent = `複製：${ex.name} (${ex.modality})`;
+      dom.examCloneSourceSelect.appendChild(opt);
+    });
+    dom.examCloneSourceSelect.value = "";
+
+    dom.examNameInput.value = "";
+    dom.examModalitySelect.value = "CT";
+    dom.examFullNameInput.value = "";
+    dom.examComparisonPrefixInput.value = "";
+    dom.examViewsTextarea.value = "";
+    state.examModalDraftCategories = [
+      { id: `cat_${Date.now()}_1`, title: "Findings", shortLabel: "Findings", phrases: [] },
+      { id: `cat_${Date.now()}_2`, title: "Impression / Others", shortLabel: "Others", phrases: [] },
+    ];
+    dom.duplicateExamBtn.hidden = true;
+    dom.deleteExamBtn.hidden = true;
+    dom.saveExamModalBtn.textContent = "建立檢查";
+  }
+
+  renderExamCategoriesEditor();
+  renderExamDefaultPhrasesEditor();
+  dom.examModal.hidden = false;
+  requestAnimationFrame(() => {
+    dom.examNameInput.focus();
+  });
+}
+
+function closeExamModal() {
+  if (!dom.examModal) return;
+  dom.examModal.hidden = true;
+}
+
+function applyCloneSourceInExamModal(sourceExamId) {
+  if (!sourceExamId) {
+    state.examModalDraftCategories = [
+      { id: `cat_${Date.now()}_1`, title: "Findings", shortLabel: "Findings", phrases: [] },
+    ];
+    renderExamCategoriesEditor();
+    renderExamDefaultPhrasesEditor();
+    return;
+  }
+  const src = state.exams.find((e) => e.id === sourceExamId);
+  if (!src) return;
+
+  const ts = Date.now();
+  if (!dom.examNameInput.value.trim()) {
+    dom.examNameInput.value = `${src.name} (Copy)`;
+  }
+  dom.examModalitySelect.value = src.modality || "OTHER";
+  dom.examFullNameInput.value = src.fullName || "";
+  dom.examComparisonPrefixInput.value = src.comparisonPrefix || "";
+  dom.examViewsTextarea.value = (src.views || []).join("\n");
+  state.examModalDraftCategories = cloneCategories(src.categories).map((cat, cIdx) => ({
+    ...cat,
+    id: `cat_${ts}_${cIdx}`,
+    phrases: cat.phrases.map((p, pIdx) => ({
+      ...p,
+      id: `phr_${ts}_${cIdx}_${pIdx}`,
+    })),
+  }));
+  renderExamCategoriesEditor();
+  renderExamDefaultPhrasesEditor();
+}
+
+function saveExamModal() {
+  const name = dom.examNameInput.value.trim();
+  if (!name) {
+    showToast("請輸入檢查簡稱");
+    dom.examNameInput.focus();
+    return;
+  }
+
+  const modality = dom.examModalitySelect.value || "OTHER";
+  const fullName = dom.examFullNameInput.value.trim();
+  const comparisonPrefix = dom.examComparisonPrefixInput.value.trim() || `Compared with previous ${name}:`;
+  const views = dom.examViewsTextarea.value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const finalViews = views.length > 0 ? views : [`${name}:`];
+
+  const cleanedCategories = state.examModalDraftCategories
+    .map((cat, idx) => ({
+      id: cat.id || `cat_${Date.now()}_${idx}`,
+      title: String(cat.title || "").trim(),
+      shortLabel: String(cat.shortLabel || "").trim(),
+      phrases: Array.isArray(cat.phrases) ? cat.phrases : [],
+    }))
+    .filter((cat) => cat.title.length > 0);
+
+  if (cleanedCategories.length === 0) {
+    showToast("請至少保留一個具有標題的分類");
+    return;
+  }
+
+  if (state.examModalMode === "edit") {
+    const activeExam = getActiveExam();
+    if (!activeExam) return;
+    activeExam.name = name;
+    activeExam.modality = modality;
+    activeExam.fullName = fullName;
+    activeExam.viewLabel = modality === "XR" ? "Projection / View" : "Protocol / Technique";
+    activeExam.views = finalViews;
+    activeExam.comparisonPrefix = comparisonPrefix;
+    activeExam.categories = cloneCategories(cleanedCategories);
+
+    state.categories = activeExam.categories;
+    const validIds = new Set();
+    state.categories.forEach((c) => c.phrases.forEach((p) => validIds.add(p.id)));
+    state.selectedOrder = state.selectedOrder.filter((id) => validIds.has(id));
+    state.checkedIds = new Set(state.selectedOrder);
+    if (state.activeFilter !== "all" && state.activeFilter !== "selected") {
+      if (!state.categories.some((c) => c.id === state.activeFilter)) {
+        state.activeFilter = "all";
+      }
+    }
+
+    saveExams();
+    syncActiveExamUI();
+    renderExamTabs();
+    renderCategories();
+    updateReportOutput();
+    closeExamModal();
+    showToast(`✓ 已儲存「${name}」檢查設定`);
+  } else {
+    const newId = `exam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const newExam = cloneExam({
+      id: newId,
+      name,
+      fullName,
+      modality,
+      viewLabel: modality === "XR" ? "Projection / View" : "Protocol / Technique",
+      views: finalViews,
+      comparisonPrefix,
+      isBuiltIn: false,
+      categories: cleanedCategories,
+    });
+
+    state.exams.push(newExam);
+    saveExams();
+    closeExamModal();
+    switchExam(newExam.id);
+    showToast(`✓ 已新增檢查「${name}」，可開始在各分類新增片語！`);
+  }
+}
+
+function duplicateCurrentExam() {
+  const activeExam = getActiveExam();
+  if (!activeExam) return;
+  const ts = Date.now();
+  const copyName = `${activeExam.name} Copy`;
+  const duplicated = cloneExam({
+    ...activeExam,
+    id: `exam_${ts}_${Math.random().toString(36).slice(2, 6)}`,
+    name: copyName,
+    isBuiltIn: false,
+    categories: activeExam.categories.map((cat, cIdx) => ({
+      ...cat,
+      id: `cat_${ts}_${cIdx}`,
+      phrases: cat.phrases.map((p, pIdx) => ({
+        ...p,
+        id: `phr_${ts}_${cIdx}_${pIdx}`,
+      })),
+    })),
+  });
+  state.exams.push(duplicated);
+  saveExams();
+  closeExamModal();
+  switchExam(duplicated.id);
+  showToast(`⧉ 已複製為「${copyName}」`);
+}
+
+function deleteCurrentExam() {
+  if (state.exams.length <= 1) {
+    showToast("至少需保留一個檢查模板");
+    return;
+  }
+  const activeExam = getActiveExam();
+  if (!activeExam) return;
+  const phraseTotal = activeExam.categories.reduce((acc, c) => acc + c.phrases.length, 0);
+  if (!window.confirm(`確定要刪除檢查「${activeExam.name}」嗎？（內含 ${phraseTotal} 句片語，此操作無法復原）`)) {
+    return;
+  }
+  const idx = state.exams.findIndex((e) => e.id === activeExam.id);
+  state.exams.splice(idx, 1);
+  saveExams();
+  closeExamModal();
+  const nextExam = state.exams[Math.max(0, idx - 1)] || state.exams[0];
+  switchExam(nextExam.id);
+  showToast(`已刪除檢查「${activeExam.name}」`);
+}
+
+function quickAddCategory() {
+  const title = window.prompt("請輸入新分類名稱（例如：Discs & Canal、Soft Tissues）：");
+  if (!title || !title.trim()) return;
+  const trimmed = title.trim();
+  const activeExam = getActiveExam();
+  if (!activeExam) return;
+
+  pushUndoSnapshot(`新增分類「${trimmed}」`);
+  const newCat = {
+    id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    title: trimmed,
+    shortLabel: trimmed.split(/[\s&/]+/)[0].slice(0, 12),
+    phrases: [],
+  };
+  state.categories.push(newCat);
+  state.activeFilter = "all";
+  state.addingCategoryId = newCat.id;
+  saveCategories();
+  renderCategories();
+  showToast(`✓ 已新增分類「${trimmed}」，可直接新增片語`);
 }
 
 function closeSettingsPanel() {
@@ -1131,20 +1553,6 @@ function toggleSettingsPanel() {
   if (dom.settingsToggleBtn) {
     dom.settingsToggleBtn.setAttribute("aria-expanded", String(willOpen));
   }
-}
-
-function cloneCategories(categories) {
-  return categories.map((cat) => ({
-    id: cat.id,
-    title: cat.title,
-    phrases: cat.phrases.map((p) => ({
-      id: p.id,
-      title: typeof p.title === "string" ? p.title : "",
-      en: p.en,
-      type: p.type,
-      defaultChecked: Boolean(p.defaultChecked),
-    })),
-  }));
 }
 
 function cloneReportBlocks(blocks) {
@@ -1241,19 +1649,31 @@ function undoLastAction() {
 }
 
 function resetCategoriesToDefault() {
-  if (!window.confirm("確定要將所有片語還原為系統預設值嗎？（新增或修改的片語將會重設）")) {
+  const activeExam = getActiveExam();
+  if (!activeExam) return;
+  const defaultExam = getDefaultExamById(activeExam.id);
+  if (!defaultExam) {
+    showToast("自訂檢查沒有系統預設值，可點「✎ 編輯」管理分類與片語");
     return;
   }
-  pushUndoSnapshot("還原預設片語庫");
-  localStorage.removeItem(STORAGE_KEY_CATEGORIES);
-  state.categories = cloneDefaultCategories();
+  if (!window.confirm(`確定要將「${activeExam.name}」的分類與片語還原為系統預設值嗎？（新增或修改的片語將會重設）`)) {
+    return;
+  }
+  pushUndoSnapshot(`還原 ${activeExam.name} 預設片語庫`);
+  const fresh = cloneExam(defaultExam);
+  activeExam.categories = fresh.categories;
+  activeExam.views = fresh.views;
+  activeExam.comparisonPrefix = fresh.comparisonPrefix;
+  state.categories = activeExam.categories;
+  saveExams();
   state.editingPhraseId = null;
   state.addingCategoryId = null;
+  syncActiveExamUI();
   applyNormalPreset(false);
   renderCategories();
   updateReportOutput();
   closeSettingsPanel();
-  showToast("已還原預設片語庫");
+  showToast(`已還原 ${activeExam.name} 預設片語庫`);
 }
 
 function openContextMenu(e, categoryId, phraseId, itemEl) {
@@ -1262,6 +1682,15 @@ function openContextMenu(e, categoryId, phraseId, itemEl) {
 
   state.contextTarget = { categoryId, phraseId, element: itemEl };
   itemEl.classList.add("is-context-target");
+
+  const cat = state.categories.find((c) => c.id === categoryId);
+  const idx = cat ? cat.phrases.findIndex((p) => p.id === phraseId) : -1;
+  if (dom.ctxMoveUpBtn) {
+    dom.ctxMoveUpBtn.disabled = idx <= 0;
+  }
+  if (dom.ctxMoveDownBtn) {
+    dom.ctxMoveDownBtn.disabled = !cat || idx < 0 || idx >= cat.phrases.length - 1;
+  }
 
   dom.phraseContextMenu.hidden = false;
   const menuWidth = dom.phraseContextMenu.offsetWidth || 132;
@@ -1321,9 +1750,10 @@ function applyNormalPreset(shouldRender = true) {
   });
 
   if (shouldRender) {
+    const activeExam = getActiveExam();
     renderCategories();
     updateReportOutput();
-    showToast("已套用標準正常 CXR 報告範本");
+    showToast(`已套用「${activeExam ? activeExam.name : ""}」預設正常範本`);
   }
 }
 
@@ -1337,7 +1767,7 @@ function normalizePhraseText(text) {
 }
 
 // 新增片語
-function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, rawTitle = "") {
+function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, rawTitle = "", defaultChecked = false) {
   const en = normalizePhraseText(rawText);
   if (!en) {
     showToast("片語內容不可為空");
@@ -1353,7 +1783,7 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, raw
     title: String(rawTitle || "").trim(),
     en,
     type,
-    defaultChecked: false,
+    defaultChecked: Boolean(defaultChecked),
   };
 
   targetCat.phrases.push(newPhrase);
@@ -1370,7 +1800,7 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, raw
 }
 
 // 修改片語
-function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "") {
+function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "", defaultChecked = null) {
   const en = normalizePhraseText(rawText);
   if (!en) {
     showToast("片語內容不可為空");
@@ -1387,6 +1817,9 @@ function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "") {
   phrase.title = String(rawTitle || "").trim();
   phrase.en = en;
   phrase.type = newType;
+  if (typeof defaultChecked === "boolean") {
+    phrase.defaultChecked = defaultChecked;
+  }
   state.editingPhraseId = null;
   saveCategories();
   renderCategories();
@@ -1410,6 +1843,51 @@ function deletePhrase(categoryId, phraseId) {
   renderCategories();
   updateReportOutput();
   showToast("已刪除片語");
+}
+
+function clearPhraseDropIndicators() {
+  if (!dom.categoriesContainer) return;
+  dom.categoriesContainer
+    .querySelectorAll(".is-drop-before, .is-drop-after, .is-drop-target")
+    .forEach((el) => el.classList.remove("is-drop-before", "is-drop-after", "is-drop-target"));
+}
+
+// 調整片語排列順序（支援同分類或跨分類拖曳）
+function movePhraseOrder(fromCategoryId, phraseId, toCategoryId, targetIndex) {
+  const srcCat = state.categories.find((c) => c.id === fromCategoryId);
+  const dstCat = state.categories.find((c) => c.id === toCategoryId);
+  if (!srcCat || !dstCat) return;
+
+  const fromIdx = srcCat.phrases.findIndex((p) => p.id === phraseId);
+  if (fromIdx === -1) return;
+
+  let insertIdx = typeof targetIndex === "number" ? targetIndex : dstCat.phrases.length;
+  if (srcCat === dstCat) {
+    if (insertIdx === fromIdx || insertIdx === fromIdx + 1) return;
+    if (insertIdx > fromIdx) insertIdx -= 1;
+  }
+  insertIdx = Math.max(0, Math.min(dstCat.phrases.length, insertIdx));
+
+  pushUndoSnapshot("調整片語順序");
+  const [moved] = srcCat.phrases.splice(fromIdx, 1);
+  dstCat.phrases.splice(insertIdx, 0, moved);
+  saveCategories();
+  renderCategories();
+}
+
+function movePhraseByStep(categoryId, phraseId, delta) {
+  const cat = state.categories.find((c) => c.id === categoryId);
+  if (!cat) return;
+  const idx = cat.phrases.findIndex((p) => p.id === phraseId);
+  if (idx === -1) return;
+  const nextIdx = idx + delta;
+  if (nextIdx < 0 || nextIdx >= cat.phrases.length) return;
+
+  pushUndoSnapshot("調整片語順序");
+  const [moved] = cat.phrases.splice(idx, 1);
+  cat.phrases.splice(nextIdx, 0, moved);
+  saveCategories();
+  renderCategories();
 }
 
 function handlePhraseToggle(categoryId, phrase, isChecked, recordUndo = true) {
@@ -1451,6 +1929,7 @@ function createInlineEditorRow({
   initialTitle = "",
   initialText = "",
   initialType = "abnormal",
+  initialDefaultChecked = false,
   titlePlaceholder = "顯示標題（選填，留空則顯示完整句子）",
   placeholder = "輸入英文報告完整句子...",
   onSave,
@@ -1478,8 +1957,19 @@ function createInlineEditorRow({
     <option value="device" ${initialType === "device" ? "selected" : ""}>Device</option>
   `;
 
+  const defaultCheckLabel = document.createElement("label");
+  defaultCheckLabel.className = "phrase-edit-default-check";
+  defaultCheckLabel.title = "勾選後，切換至此檢查或按「✓ 正常範本」時會預設選取此片語";
+  const defaultCheckInput = document.createElement("input");
+  defaultCheckInput.type = "checkbox";
+  defaultCheckInput.checked = Boolean(initialDefaultChecked);
+  const defaultCheckText = document.createElement("span");
+  defaultCheckText.textContent = "預設勾選";
+  defaultCheckLabel.append(defaultCheckInput, defaultCheckText);
+
   topLine.appendChild(titleInput);
   topLine.appendChild(select);
+  topLine.appendChild(defaultCheckLabel);
 
   const bottomLine = document.createElement("div");
   bottomLine.className = "phrase-edit-line";
@@ -1505,7 +1995,7 @@ function createInlineEditorRow({
   cancelBtn.textContent = "取消";
 
   const submitEdit = () => {
-    onSave(input.value, select.value, titleInput.value);
+    onSave(input.value, select.value, titleInput.value, defaultCheckInput.checked);
   };
 
   saveBtn.addEventListener("click", submitEdit);
@@ -1725,7 +2215,7 @@ function renderCategoryFilterBar() {
 
   state.categories.forEach((cat) => {
     const checkedCount = cat.phrases.filter((p) => state.checkedIds.has(p.id)).length;
-    const shortLabel = CATEGORY_SHORT_LABELS[cat.id] || cat.title.split(" ")[0];
+    const shortLabel = (cat.shortLabel && cat.shortLabel.trim()) || CATEGORY_SHORT_LABELS[cat.id] || cat.title.split(" ")[0];
     dom.categoryFilterBar.appendChild(
       makePill({
         id: cat.id,
@@ -1880,6 +2370,32 @@ function renderCategories() {
     if (!isCollapsed) {
       const list = document.createElement("div");
       list.className = "phrase-list";
+      const canReorderPhrases = !isSearching && state.activeFilter !== "selected";
+
+      if (canReorderPhrases) {
+        list.addEventListener("dragover", (e) => {
+          if (!state.draggingPhrase) return;
+          e.preventDefault();
+          if (e.target === list) {
+            clearPhraseDropIndicators();
+            list.classList.add("is-drop-target");
+          }
+        });
+        list.addEventListener("dragleave", (e) => {
+          if (e.target === list) {
+            list.classList.remove("is-drop-target");
+          }
+        });
+        list.addEventListener("drop", (e) => {
+          if (!state.draggingPhrase) return;
+          if (e.target !== list) return;
+          e.preventDefault();
+          const { categoryId: fromCatId, phraseId } = state.draggingPhrase;
+          state.draggingPhrase = null;
+          clearPhraseDropIndicators();
+          movePhraseOrder(fromCatId, phraseId, cat.id, cat.phrases.length);
+        });
+      }
 
       // 若正在此分類內新增片語，顯示行內新增表單
       if (state.addingCategoryId === cat.id) {
@@ -1887,9 +2403,10 @@ function renderCategories() {
           initialTitle: "",
           initialText: "",
           initialType: cat.id === "lines" ? "device" : "abnormal",
+          initialDefaultChecked: false,
           placeholder: `Add phrase to ${cat.title}...`,
-          onSave: (val, type, title) => {
-            addPhrase(cat.id, val, type, true, title);
+          onSave: (val, type, title, defaultChecked) => {
+            addPhrase(cat.id, val, type, true, title, defaultChecked);
           },
           onCancel: () => {
             state.addingCategoryId = null;
@@ -1908,8 +2425,9 @@ function renderCategories() {
             initialTitle: phrase.title || "",
             initialText: phrase.en,
             initialType: phrase.type,
-            onSave: (val, type, title) => {
-              updatePhrase(cat.id, phrase.id, val, type, title);
+            initialDefaultChecked: Boolean(phrase.defaultChecked),
+            onSave: (val, type, title, defaultChecked) => {
+              updatePhrase(cat.id, phrase.id, val, type, title, defaultChecked);
             },
             onCancel: () => {
               state.editingPhraseId = null;
@@ -1936,6 +2454,60 @@ function renderCategories() {
         checkbox.addEventListener("change", (e) => {
           handlePhraseToggle(cat.id, phrase, e.target.checked);
         });
+
+        if (canReorderPhrases) {
+          label.draggable = true;
+          const dragHandle = document.createElement("span");
+          dragHandle.className = "phrase-drag-handle";
+          dragHandle.textContent = "⋮⋮";
+          dragHandle.title = "拖曳調整片語順序（支援跨分類拖曳）";
+          dragHandle.setAttribute("aria-hidden", "true");
+          dragHandle.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          label.appendChild(dragHandle);
+
+          label.addEventListener("dragstart", (e) => {
+            state.draggingPhrase = { categoryId: cat.id, phraseId: phrase.id };
+            label.classList.add("is-dragging-phrase");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", phrase.id);
+            }
+          });
+
+          label.addEventListener("dragover", (e) => {
+            if (!state.draggingPhrase || state.draggingPhrase.phraseId === phrase.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = label.getBoundingClientRect();
+            const isBefore = e.clientY < rect.top + rect.height / 2;
+            clearPhraseDropIndicators();
+            label.classList.add(isBefore ? "is-drop-before" : "is-drop-after");
+          });
+
+          label.addEventListener("drop", (e) => {
+            if (!state.draggingPhrase || state.draggingPhrase.phraseId === phrase.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = label.getBoundingClientRect();
+            const isBefore = e.clientY < rect.top + rect.height / 2;
+            const { categoryId: fromCatId, phraseId: draggedId } = state.draggingPhrase;
+            state.draggingPhrase = null;
+            clearPhraseDropIndicators();
+            const targetIdx = cat.phrases.findIndex((p) => p.id === phrase.id);
+            if (targetIdx !== -1) {
+              movePhraseOrder(fromCatId, draggedId, cat.id, isBefore ? targetIdx : targetIdx + 1);
+            }
+          });
+
+          label.addEventListener("dragend", () => {
+            state.draggingPhrase = null;
+            label.classList.remove("is-dragging-phrase");
+            clearPhraseDropIndicators();
+          });
+        }
 
         const typeDot = document.createElement("span");
         typeDot.className = `phrase-type-dot is-${phrase.type || "abnormal"}`;
@@ -2243,12 +2815,18 @@ function buildReportHeaderText() {
   }
 
   if (dom.includeComparisonCheck.checked) {
+    const activeExam = getActiveExam();
+    const rawPrefix =
+      activeExam && activeExam.comparisonPrefix
+        ? activeExam.comparisonPrefix.trim()
+        : `Compared with previous ${activeExam ? activeExam.name : "study"}:`;
+    const compPrefix = rawPrefix.endsWith(":") ? rawPrefix : `${rawPrefix}:`;
     const compVal = dom.comparisonInput.value.trim();
     if (compVal) {
       const suffix = compVal.endsWith(".") ? "" : ".";
-      lines.push(wrapTextWithPrefix("", `Compared with previous CXR: ${compVal}${suffix}`, maxWidth));
+      lines.push(wrapTextWithPrefix("", `${compPrefix} ${compVal}${suffix}`, maxWidth));
     } else {
-      lines.push("Compared with previous CXR:");
+      lines.push(compPrefix);
     }
   }
 
@@ -3835,26 +4413,71 @@ function applyReportAutocompleteItem(index) {
   const item = state.reportAc.items[index];
   if (!item) return;
 
-  const { blockId, inputEl } = state.reportAc;
+  const { blockId } = state.reportAc;
   const idx = state.reportBlocks.findIndex((b) => b.id === blockId);
   if (idx === -1) {
     closeReportAutocomplete();
     return;
   }
 
+  pushUndoSnapshot("插入候選片語");
+
+  const targetBlock = state.reportBlocks[idx];
+  const prevPhraseId = targetBlock.phraseId;
+  if (prevPhraseId && prevPhraseId !== item.phrase.id && state.checkedIds.has(prevPhraseId)) {
+    const stillUsedElsewhere = state.reportBlocks.some((b, i) => i !== idx && b.phraseId === prevPhraseId);
+    if (!stillUsedElsewhere) {
+      removeCheckedId(prevPhraseId);
+    }
+  }
+
+  // 智慧互斥：從編輯區插入同分類異常／正常片語時，自動移除同分類相反類型的列點與左側勾選
+  if (
+    dom.smartExcludeToggle &&
+    dom.smartExcludeToggle.checked &&
+    (item.phrase.type === "normal" || item.phrase.type === "abnormal")
+  ) {
+    const category = state.categories.find((c) => c.id === item.categoryId);
+    if (category) {
+      const oppositeType = item.phrase.type === "abnormal" ? "normal" : "abnormal";
+      const oppositeIds = new Set(
+        category.phrases.filter((other) => other.type === oppositeType).map((other) => other.id)
+      );
+      if (oppositeIds.size > 0) {
+        oppositeIds.forEach((opId) => removeCheckedId(opId));
+        state.reportBlocks = state.reportBlocks.filter(
+          (b) => b.id === blockId || !b.phraseId || !oppositeIds.has(b.phraseId)
+        );
+      }
+    }
+  }
+
+  const nextIdx = state.reportBlocks.findIndex((b) => b.id === blockId);
+  if (nextIdx === -1) {
+    closeReportAutocomplete();
+    renderCategories();
+    renderReportEditor();
+    return;
+  }
+
   const maxWidth = getLineWrapWidth();
-  const prefixWidth = getDisplayWidth(getBulletPrefix(idx));
+  const prefixWidth = getDisplayWidth(getBulletPrefix(nextIdx));
   const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
   const parsed = parsePhraseTemplate(item.phrase.en);
   const wrappedBody = wrapBodyLines(parsed.resolvedText, bodyMaxWidth);
 
-  state.reportBlocks[idx].text = wrappedBody;
-  state.reportBlocks[idx].textEditedManually = false;
-  state.reportBlocks[idx].templateSegments = parsed.templateSegments;
-  state.reportBlocks[idx].fields = parsed.fields;
+  state.reportBlocks[nextIdx].phraseId = item.phrase.id;
+  state.reportBlocks[nextIdx].text = wrappedBody;
+  state.reportBlocks[nextIdx].textEditedManually = false;
+  state.reportBlocks[nextIdx].templateSegments = parsed.templateSegments;
+  state.reportBlocks[nextIdx].fields = parsed.fields;
 
+  addCheckedId(item.phrase.id);
+  syncSelectedOrderFromBlocks();
+  reflowNumberedBlocksIfNeeded();
   markReportManuallyEdited();
   closeReportAutocomplete();
+  renderCategories();
   renderReportEditor({ type: "block", blockId, caret: wrappedBody.length });
 }
 
@@ -4106,10 +4729,13 @@ function updateCloudSyncUI() {
 
 function buildCloudSettingsPayload() {
   const splitRaw = dom.workspace ? parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio")) : DEFAULT_SPLIT_RATIO;
+  const cxrExam = state.exams.find((e) => e.id === "cxr") || state.exams[0];
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: new Date().toISOString(),
-    categories: cloneCategories(state.categories),
+    activeExamId: state.activeExamId,
+    exams: cloneExams(state.exams),
+    categories: cxrExam ? cloneCategories(cxrExam.categories) : cloneCategories(state.categories),
     picklistGroups: clonePicklistGroups(state.picklistGroups),
     preferences: {
       theme: document.documentElement.getAttribute("data-theme") || "dark",
@@ -4131,9 +4757,30 @@ function applyCloudSettingsPayload(payload) {
 
   state.cloudSync.suppressAutoSync = true;
   try {
-    if (Array.isArray(payload.categories) && payload.categories.length > 0) {
-      state.categories = cloneCategories(payload.categories);
-      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(state.categories));
+    if (Array.isArray(payload.exams) && payload.exams.length > 0) {
+      state.exams = cloneExams(payload.exams);
+      localStorage.setItem(STORAGE_KEY_EXAMS, JSON.stringify(state.exams));
+      if (typeof payload.activeExamId === "string" && state.exams.some((e) => e.id === payload.activeExamId)) {
+        state.activeExamId = payload.activeExamId;
+        localStorage.setItem(STORAGE_KEY_ACTIVE_EXAM, state.activeExamId);
+      } else {
+        state.activeExamId = state.exams[0].id;
+      }
+      const cxrExam = state.exams.find((e) => e.id === "cxr");
+      if (cxrExam) {
+        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(cxrExam.categories));
+      }
+    } else if (Array.isArray(payload.categories) && payload.categories.length > 0) {
+      // 向下相容舊版 v1 備份（僅含 CXR categories）
+      const cxrExam = state.exams.find((e) => e.id === "cxr");
+      if (cxrExam) {
+        cxrExam.categories = cloneCategories(payload.categories);
+      } else {
+        state.exams = cloneDefaultExams();
+        if (state.exams[0]) state.exams[0].categories = cloneCategories(payload.categories);
+      }
+      localStorage.setItem(STORAGE_KEY_EXAMS, JSON.stringify(state.exams));
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(cloneCategories(payload.categories)));
     }
 
     if (Array.isArray(payload.picklistGroups) && payload.picklistGroups.length > 0) {
@@ -4189,6 +4836,8 @@ function applyCloudSettingsPayload(payload) {
   }
 
   // 重新整理畫面（保留目前有效勾選，若完全無效則套用正常範本）
+  syncActiveExamUI();
+  renderExamTabs();
   const validPhraseIds = new Set();
   state.categories.forEach((c) => c.phrases.forEach((p) => validPhraseIds.add(p.id)));
   state.selectedOrder = state.selectedOrder.filter((id) => validPhraseIds.has(id));
@@ -4516,7 +5165,7 @@ function exportSettingsToJsonFile() {
   const dd = String(now.getDate()).padStart(2, "0");
   const a = document.createElement("a");
   a.href = url;
-  a.download = `cxr-report-settings-${yyyy}-${mm}-${dd}.json`;
+  a.download = `radiology-report-settings-${yyyy}-${mm}-${dd}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -4565,7 +5214,9 @@ function updateDocumentTitle() {
   if (state.activeSendReqId) {
     tokens.push(`[${SEND_REPORT_SECRET_PREFIX}:${state.activeSendReqId}]`);
   }
-  document.title = tokens.length > 0 ? `${tokens.join(" ")} ${BASE_DOC_TITLE}` : BASE_DOC_TITLE;
+  const activeExam = state.exams && state.exams.length > 0 ? getActiveExam() : null;
+  const pageTitle = activeExam ? `${activeExam.name} - ${BASE_DOC_TITLE}` : BASE_DOC_TITLE;
+  document.title = tokens.length > 0 ? `${tokens.join(" ")} ${pageTitle}` : pageTitle;
 }
 
 function cancelPacsPolling() {
@@ -5154,6 +5805,10 @@ function bindEvents() {
       return;
     }
     if (e.key === "Escape") {
+      if (dom.examModal && !dom.examModal.hidden) {
+        closeExamModal();
+        return;
+      }
       if (dom.cloudSyncModal && !dom.cloudSyncModal.hidden) {
         closeCloudSyncModal();
         return;
@@ -5229,6 +5884,24 @@ function bindEvents() {
     renderCategories();
   });
 
+  if (dom.ctxMoveUpBtn) {
+    dom.ctxMoveUpBtn.addEventListener("click", () => {
+      if (!state.contextTarget) return;
+      const { categoryId, phraseId } = state.contextTarget;
+      closeContextMenu();
+      movePhraseByStep(categoryId, phraseId, -1);
+    });
+  }
+
+  if (dom.ctxMoveDownBtn) {
+    dom.ctxMoveDownBtn.addEventListener("click", () => {
+      if (!state.contextTarget) return;
+      const { categoryId, phraseId } = state.contextTarget;
+      closeContextMenu();
+      movePhraseByStep(categoryId, phraseId, 1);
+    });
+  }
+
   dom.ctxDeleteBtn.addEventListener("click", () => {
     if (!state.contextTarget) return;
     const { categoryId, phraseId } = state.contextTarget;
@@ -5295,6 +5968,80 @@ function bindEvents() {
   }
   if (dom.showHeaderBtn) {
     dom.showHeaderBtn.addEventListener("click", () => setHeaderHidden(false));
+  }
+
+  // 檢查模板管理與新增分類事件
+  if (dom.addExamBtn) {
+    dom.addExamBtn.addEventListener("click", () => openExamModal("add"));
+  }
+  if (dom.editCurrentExamBtn) {
+    dom.editCurrentExamBtn.addEventListener("click", () => openExamModal("edit"));
+  }
+  if (dom.addCategoryBtn) {
+    dom.addCategoryBtn.addEventListener("click", quickAddCategory);
+  }
+  if (dom.closeExamModalBtn) {
+    dom.closeExamModalBtn.addEventListener("click", closeExamModal);
+  }
+  if (dom.cancelExamModalBtn) {
+    dom.cancelExamModalBtn.addEventListener("click", closeExamModal);
+  }
+  if (dom.saveExamModalBtn) {
+    dom.saveExamModalBtn.addEventListener("click", saveExamModal);
+  }
+  if (dom.duplicateExamBtn) {
+    dom.duplicateExamBtn.addEventListener("click", duplicateCurrentExam);
+  }
+  if (dom.deleteExamBtn) {
+    dom.deleteExamBtn.addEventListener("click", deleteCurrentExam);
+  }
+  if (dom.examCloneSourceSelect) {
+    dom.examCloneSourceSelect.addEventListener("change", () => {
+      applyCloneSourceInExamModal(dom.examCloneSourceSelect.value);
+    });
+  }
+  if (dom.examAddCategoryRowBtn) {
+    dom.examAddCategoryRowBtn.addEventListener("click", () => {
+      state.examModalDraftCategories.push({
+        id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        title: "",
+        shortLabel: "",
+        phrases: [],
+      });
+      renderExamCategoriesEditor();
+      const inputs = dom.examCategoriesEditorList.querySelectorAll(".exam-cat-title-input");
+      if (inputs.length > 0) {
+        inputs[inputs.length - 1].focus();
+      }
+    });
+  }
+  if (dom.examSyncCurrentCheckedBtn) {
+    dom.examSyncCurrentCheckedBtn.addEventListener("click", () => {
+      state.examModalDraftCategories.forEach((cat) => {
+        (cat.phrases || []).forEach((p) => {
+          p.defaultChecked = state.checkedIds.has(p.id);
+        });
+      });
+      renderExamDefaultPhrasesEditor();
+      showToast("已帶入目前畫面勾選的片語作為預設");
+    });
+  }
+  if (dom.examClearDefaultsBtn) {
+    dom.examClearDefaultsBtn.addEventListener("click", () => {
+      state.examModalDraftCategories.forEach((cat) => {
+        (cat.phrases || []).forEach((p) => {
+          p.defaultChecked = false;
+        });
+      });
+      renderExamDefaultPhrasesEditor();
+    });
+  }
+  if (dom.examModal) {
+    dom.examModal.addEventListener("click", (e) => {
+      if (e.target === dom.examModal) {
+        closeExamModal();
+      }
+    });
   }
 
   // 左右欄位寬度拖曳調整
