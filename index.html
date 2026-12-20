@@ -63,6 +63,14 @@
             <input type="checkbox" id="smartExcludeToggle" checked />
           </label>
 
+          <label class="settings-item settings-item-toggle" title="左側列表優先顯示片語標題，滑鼠移至項目可預覽完整句子">
+            <div class="settings-item-info">
+              <span class="settings-item-title">片語精簡標題</span>
+              <span class="settings-item-desc">列表顯示標題，報告仍輸出完整句子</span>
+            </div>
+            <input type="checkbox" id="usePhraseTitleToggle" checked />
+          </label>
+
           <div class="settings-item">
             <label class="settings-item-info" for="bulletStyleSelect">
               <span class="settings-item-title">條列符號</span>
@@ -76,9 +84,43 @@
             </select>
           </div>
 
+          <div class="settings-item">
+            <label class="settings-item-info" for="lineWrapWidthInput">
+              <span class="settings-item-title">每行最大字元</span>
+              <span class="settings-item-desc">自動換行並對齊縮排（0 為不限制）</span>
+            </label>
+            <input
+              type="number"
+              id="lineWrapWidthInput"
+              class="settings-number-input"
+              min="0"
+              max="200"
+              step="1"
+              value="81"
+            />
+          </div>
+
+          <div class="settings-item">
+            <label class="settings-item-info" for="reportSyncModeSelect">
+              <span class="settings-item-title">報告傳送模式</span>
+              <span class="settings-item-desc">手動 Send 或即時同步至 chk060</span>
+            </label>
+            <select id="reportSyncModeSelect" class="settings-select">
+              <option value="send" selected>手動 Send</option>
+              <option value="live">即時同步</option>
+            </select>
+          </div>
+
           <div class="settings-divider"></div>
 
-          <div class="settings-footer">
+          <div class="settings-footer settings-footer-stack">
+            <button type="button" id="openCloudSyncModalBtn" class="btn btn-ghost btn-sm settings-action-btn" title="透過 GitHub Gist 雲端同步模板與設定，或匯出/匯入 JSON 備份">
+              <span>☁ 雲端同步與備份</span>
+              <span id="settingsSyncBadge" class="settings-sync-badge" hidden>已連線</span>
+            </button>
+            <button type="button" id="openPicklistModalBtn" class="btn btn-ghost btn-sm settings-action-btn" title="編輯 {side}、{lobe}、{cert} 等快捷變數群組與複選設定">
+              ⚙ 編輯快捷變數群組
+            </button>
             <button type="button" id="resetPhrasesBtn" class="btn btn-outline btn-sm settings-reset-btn" title="將所有分類片語還原為系統預設值">
               ↺ 還原預設片語庫
             </button>
@@ -234,28 +276,35 @@
           <div>
             <h2>完整報告 (Report Output)</h2>
           </div>
-          <div
-            id="manualEditBanner"
-            class="manual-edit-pill"
-            title="目前包含手動編輯內容（再次勾選左側片語將會重新同步產生）"
-            hidden
-          >
-            <span class="manual-edit-dot" aria-hidden="true"></span>
-            <span>已手動編輯</span>
-            <button type="button" id="resyncBtn" class="manual-edit-resync" title="捨棄手動編輯，依左側勾選重新同步報告">
-              ↺ 同步
-            </button>
+          <div class="report-header-pills">
+            <div id="blockSelectionBar" class="block-selection-pill" hidden>
+              <span id="blockSelectionCount">已選 0 項</span>
+              <button type="button" id="moveSelectedUpBtn" class="block-sel-btn" title="上移已選列點 (Alt+↑)">↑</button>
+              <button type="button" id="moveSelectedDownBtn" class="block-sel-btn" title="下移已選列點 (Alt+↓)">↓</button>
+              <button type="button" id="deleteSelectedBlocksBtn" class="block-sel-btn danger" title="刪除已選列點 (Delete)">刪除</button>
+              <button type="button" id="clearBlockSelectionBtn" class="block-sel-btn" title="取消選取 (Esc)">×</button>
+            </div>
+            <div
+              id="manualEditBanner"
+              class="manual-edit-pill"
+              title="目前包含手動編輯內容（再次勾選左側片語將會重新同步產生）"
+              hidden
+            >
+              <span class="manual-edit-dot" aria-hidden="true"></span>
+              <span>已手動編輯</span>
+              <button type="button" id="resyncBtn" class="manual-edit-resync" title="捨棄手動編輯，依左側勾選重新同步報告">
+                ↺ 同步
+              </button>
+            </div>
           </div>
         </div>
 
-        <div id="reportBulletList" class="report-bullet-list" aria-label="拖曳調整報告列點順序" hidden></div>
-
         <div class="textarea-wrapper">
-          <textarea
-            id="reportOutput"
-            spellcheck="false"
-            aria-label="CXR 完整報告內容"
-          ></textarea>
+          <div
+            id="reportEditor"
+            class="report-editor has-wrap-guide"
+            aria-label="CXR 完整報告編輯區（支援拖曳調整列點順序）"
+          ></div>
           <div
             id="reportAutocomplete"
             class="report-autocomplete"
@@ -266,7 +315,25 @@
         </div>
 
         <div class="report-footer">
+          <button
+            type="button"
+            id="liveSyncStatusBtn"
+            class="live-sync-pill"
+            title="點擊立即重新同步報告至 chk060（需啟動 live_sync_report.ahk）"
+            hidden
+          >
+            <span class="live-sync-dot" aria-hidden="true"></span>
+            <span id="liveSyncStatusLabel">即時同步待命中</span>
+          </button>
           <div class="report-actions">
+            <button
+              type="button"
+              id="wrapReportBtn"
+              class="btn btn-outline"
+              title="依每行最大字元寬度重新斷行並對齊縮排"
+            >
+              ↩ 斷行對齊
+            </button>
             <button
               type="button"
               id="sendReportBtn"
@@ -285,6 +352,117 @@
   <div id="phraseContextMenu" class="context-menu" role="menu" hidden>
     <button type="button" id="ctxEditBtn" class="context-menu-item" role="menuitem">Edit</button>
     <button type="button" id="ctxDeleteBtn" class="context-menu-item danger" role="menuitem">Delete</button>
+  </div>
+
+  <!-- 快捷變數群組管理視窗 -->
+  <div id="picklistModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="picklistModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="picklistModalTitle">快捷變數群組設定</h3>
+          <p class="modal-subtitle">在片語中使用 <code>{名稱}</code> 插入群組，選項以 <code>|</code> 分隔；勾選「複選」可同時選取多項並自動以 and 連接。</p>
+        </div>
+        <button type="button" id="closePicklistModalBtn" class="modal-close-btn" aria-label="關閉">×</button>
+      </div>
+      <div id="picklistModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <div class="modal-footer-left">
+          <button type="button" id="addPicklistGroupBtn" class="btn btn-primary-soft btn-sm">+ 新增群組</button>
+          <button type="button" id="resetPicklistGroupsBtn" class="btn btn-outline btn-sm">↺ 還原預設</button>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" id="cancelPicklistModalBtn" class="btn btn-outline btn-sm">取消</button>
+          <button type="button" id="savePicklistModalBtn" class="btn btn-primary btn-sm">儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Gist 雲端同步與備份視窗 -->
+  <div id="cloudSyncModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudSyncModalTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <div>
+          <h3 id="cloudSyncModalTitle">☁ 雲端同步與備份 (GitHub Gist)</h3>
+          <p class="modal-subtitle">同步片語模板、快捷變數群組與介面設定至個人私密 Gist（不會儲存任何病患資料）。</p>
+        </div>
+        <button type="button" id="closeCloudSyncModalBtn" class="modal-close-btn" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="cloudSyncStatusBox" class="sync-status-box">
+          <span class="sync-status-dot" id="cloudSyncDot" aria-hidden="true"></span>
+          <span id="cloudSyncStatusText">尚未連線雲端</span>
+          <a id="cloudGistLink" class="sync-gist-link" href="#" target="_blank" rel="noopener noreferrer" hidden>檢視 Gist ↗</a>
+        </div>
+
+        <details class="sync-guide-details">
+          <summary>如何取得 GitHub Token？（約 30 秒，僅需 gist 權限）</summary>
+          <ol class="sync-guide-steps">
+            <li>
+              點此開啟 GitHub 權杖頁面（已自動預勾 <code>gist</code>）：
+              <a
+                href="https://github.com/settings/tokens/new?scopes=gist&description=CXR+Report+Builder+Sync"
+                target="_blank"
+                rel="noopener noreferrer"
+              >建立 GitHub Token ↗</a>
+            </li>
+            <li>有效期限建議選 <strong>No expiration</strong>（或 90 天），滑到底部按 <strong>Generate token</strong>。</li>
+            <li>複製產生的 <code>ghp_...</code> 字串貼到下方並按「連線並同步」。換電腦時貼上同一串即可拉回全部設定。</li>
+          </ol>
+        </details>
+
+        <div class="sync-field">
+          <label for="gistTokenInput">GitHub Personal Access Token（僅存於本機瀏覽器）</label>
+          <div class="sync-token-row">
+            <input
+              type="password"
+              id="gistTokenInput"
+              placeholder="貼上 ghp_... 或 github_pat_..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="toggleGistTokenVisBtn" class="btn btn-outline btn-sm" title="顯示或隱藏 Token">顯示</button>
+          </div>
+        </div>
+
+        <div class="sync-field">
+          <label for="gistIdInput">Gist ID（選填，留空將自動搜尋或建立私密 Gist）</label>
+          <input
+            type="text"
+            id="gistIdInput"
+            placeholder="留空自動偵測"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <label class="sync-auto-toggle">
+          <input type="checkbox" id="gistAutoSyncCheck" checked />
+          <span>編輯片語、變數群組或設定時自動上傳雲端（啟動時亦自動檢查更新）</span>
+        </label>
+
+        <div class="sync-actions-row">
+          <button type="button" id="connectCloudSyncBtn" class="btn btn-primary btn-sm">☁ 連線並同步</button>
+          <button type="button" id="pushCloudSyncBtn" class="btn btn-primary-soft btn-sm" hidden>⬆ 上傳至雲端</button>
+          <button type="button" id="pullCloudSyncBtn" class="btn btn-outline btn-sm" hidden>⬇ 從雲端載入</button>
+          <button type="button" id="disconnectCloudSyncBtn" class="btn btn-outline btn-sm sync-disconnect-btn" hidden>中斷連線</button>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="sync-backup-row">
+          <div class="sync-backup-info">
+            <span class="settings-item-title">離線備份檔 (JSON)</span>
+            <span class="settings-item-desc">手動匯出或匯入完整片語與設定</span>
+          </div>
+          <div class="sync-backup-btns">
+            <button type="button" id="exportSettingsJsonBtn" class="btn btn-outline btn-sm">⬇ 匯出 JSON</button>
+            <button type="button" id="importSettingsJsonBtn" class="btn btn-outline btn-sm">⬆ 匯入 JSON</button>
+            <input type="file" id="importSettingsFileInput" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

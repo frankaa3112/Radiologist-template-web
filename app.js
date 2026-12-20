@@ -7,60 +7,70 @@ const DEFAULT_CATEGORIES = [
     phrases: [
       {
         id: "lung_normal_1",
+        title: "No active consolidation",
         en: "No definite active lung consolidation.",
         type: "normal",
         defaultChecked: true,
       },
       {
         id: "lung_normal_2",
+        title: "Clear bilateral lungs",
         en: "Clear bilateral lung fields without active infiltration.",
         type: "normal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_1",
+        title: "Increased lung markings",
         en: "Increased bilateral lung markings.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_2",
+        title: "Bilateral lower infiltration",
         en: "Increased infiltration in bilateral lower lung fields.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_3",
-        en: "Patchy opacity in the right lower lung zone; pneumonia or atelectasis is considered.",
+        title: "Patchy opacity (lobe)",
+        en: "Patchy opacity in the {RLL|RML|RUL|LLL|LUL|bilateral lower lung zones}; {probably|likely|consistent with|favor} pneumonia or atelectasis.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_4",
-        en: "Patchy opacity in the left lower lung zone; pneumonia or atelectasis is considered.",
+        title: "Consolidation (lobe)",
+        en: "Consolidation in the {lobe}, {cert} pneumonia.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_5",
-        en: "Mild pulmonary congestion / interstitial pulmonary edema.",
+        title: "Pulmonary congestion / edema",
+        en: "{Mild|Moderate|Marked} pulmonary congestion / interstitial pulmonary edema.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_6",
-        en: "Subsegmental atelectasis at bilateral lower lungs.",
+        title: "Subsegmental atelectasis",
+        en: "Subsegmental atelectasis at {bilateral lower lungs|RLL|LLL|RML|RUL|LUL}.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_7",
-        en: "Fibrotic changes at bilateral apical lungs, favor post-inflammatory change.",
+        title: "Apical fibrotic changes",
+        en: "Fibrotic changes at {bilateral apical lungs|right apical lung|left apical lung}, {favor|probably|consistent with} post-inflammatory change.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "lung_abn_8",
+        title: "Hyperinflation / COPD",
         en: "Hyperinflation of bilateral lungs, compatible with COPD.",
         type: "abnormal",
         defaultChecked: false,
@@ -73,43 +83,50 @@ const DEFAULT_CATEGORIES = [
     phrases: [
       {
         id: "pleura_normal_1",
+        title: "Clear CP angles",
         en: "Clear bilateral costophrenic angles.",
         type: "normal",
         defaultChecked: false,
       },
       {
         id: "pleura_normal_2",
+        title: "No pneumothorax",
         en: "No obvious pneumothorax.",
         type: "normal",
         defaultChecked: false,
       },
       {
         id: "pleura_abn_1",
-        en: "Blunting of the right costophrenic angle, suspect mild right pleural effusion.",
+        title: "CP angle blunting / effusion",
+        en: "Blunting of the {right costophrenic angle|left costophrenic angle|bilateral costophrenic angles}, {suspect|favor|probably|likely|consistent with} {mild|moderate|marked} pleural effusion.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "pleura_abn_2",
-        en: "Blunting of the left costophrenic angle, suspect mild left pleural effusion.",
+        title: "Pleural effusion (side)",
+        en: "{Right|Left|Bilateral} {mild|moderate|marked} pleural effusion.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "pleura_abn_3",
-        en: "Bilateral pleural effusion.",
+        title: "Pneumothorax (side)",
+        en: "{Right|Left|Bilateral} pneumothorax.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "pleura_abn_4",
-        en: "Pleural thickening at bilateral apical regions.",
+        title: "Apical pleural thickening",
+        en: "Pleural thickening at {bilateral|right|left} apical region(s).",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "pleura_abn_5",
-        en: "Elevation of the right hemidiaphragm.",
+        title: "Elevated hemidiaphragm",
+        en: "Elevation of the {right|left} hemidiaphragm.",
         type: "abnormal",
         defaultChecked: false,
       },
@@ -121,36 +138,42 @@ const DEFAULT_CATEGORIES = [
     phrases: [
       {
         id: "heart_normal_1",
+        title: "Normal heart size",
         en: "Normal heart size.",
         type: "normal",
         defaultChecked: true,
       },
       {
         id: "heart_normal_2",
+        title: "Unremarkable mediastinum",
         en: "Unremarkable mediastinal contour.",
         type: "normal",
         defaultChecked: false,
       },
       {
         id: "heart_abn_1",
+        title: "Borderline cardiomegaly",
         en: "Borderline cardiomegaly.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "heart_abn_2",
+        title: "Cardiomegaly",
         en: "Cardiomegaly.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "heart_abn_3",
-        en: "Tortuosity and calcification of the aortic arch, favor atherosclerotic change.",
+        title: "Atherosclerotic aortic arch",
+        en: "Tortuosity and calcification of the aortic arch, {favor|consistent with|probably} atherosclerotic change.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "heart_abn_4",
+        title: "Widened upper mediastinum",
         en: "Widening of the upper mediastinum.",
         type: "abnormal",
         defaultChecked: false,
@@ -163,30 +186,35 @@ const DEFAULT_CATEGORIES = [
     phrases: [
       {
         id: "bone_normal_1",
+        title: "Unremarkable bony structures",
         en: "The bony structures are unremarkable.",
         type: "normal",
         defaultChecked: true,
       },
       {
         id: "bone_abn_1",
+        title: "T-spine degenerative change",
         en: "Degenerative change of the thoracic spine with marginal spur formation.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "bone_abn_2",
+        title: "Mild T-spine scoliosis",
         en: "Mild scoliosis of the thoracic spine.",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "bone_abn_3",
+        title: "Old rib fracture(s)",
         en: "Old healed rib fracture(s).",
         type: "abnormal",
         defaultChecked: false,
       },
       {
         id: "bone_abn_4",
+        title: "Subcutaneous emphysema",
         en: "Subcutaneous emphysema at the chest wall.",
         type: "abnormal",
         defaultChecked: false,
@@ -199,36 +227,42 @@ const DEFAULT_CATEGORIES = [
     phrases: [
       {
         id: "line_1",
+        title: "ETT in place",
         en: "Endotracheal tube in place, tip at appropriate position above the carina.",
         type: "device",
         defaultChecked: false,
       },
       {
         id: "line_2",
+        title: "NG tube in place",
         en: "Nasogastric tube in place, tip below the left hemidiaphragm.",
         type: "device",
         defaultChecked: false,
       },
       {
         id: "line_3",
-        en: "Central venous catheter via right internal jugular vein, tip at lower SVC.",
+        title: "IJV CVC (side)",
+        en: "Central venous catheter via {right|left} internal jugular vein, tip at lower SVC.",
         type: "device",
         defaultChecked: false,
       },
       {
         id: "line_4",
+        title: "Port-A catheter",
         en: "Port-A catheter in place, tip at cavoatrial junction.",
         type: "device",
         defaultChecked: false,
       },
       {
         id: "line_5",
-        en: "Pacemaker in situ at left upper chest wall.",
+        title: "Pacemaker (side)",
+        en: "Pacemaker in situ at {left|right} upper chest wall.",
         type: "device",
         defaultChecked: false,
       },
       {
         id: "line_6",
+        title: "Post median sternotomy",
         en: "Post median sternotomy with wire fixation.",
         type: "device",
         defaultChecked: false,
@@ -241,7 +275,22 @@ const STORAGE_KEY_CATEGORIES = "cxr_categories_data_v2";
 const STORAGE_KEY_THEME = "cxr_report_theme_v1";
 const STORAGE_KEY_HEADER_HIDDEN = "cxr_header_hidden_v1";
 const STORAGE_KEY_SPLIT_RATIO = "cxr_split_ratio_v1";
+const STORAGE_KEY_USE_PHRASE_TITLE = "cxr_use_phrase_title_v1";
+const STORAGE_KEY_LINE_WRAP_WIDTH = "cxr_report_line_wrap_width_v1";
+const STORAGE_KEY_PICKLIST_GROUPS = "cxr_picklist_groups_v1";
+const STORAGE_KEY_BULLET_STYLE = "cxr_bullet_style_v1";
+const STORAGE_KEY_SMART_EXCLUDE = "cxr_smart_exclude_v1";
+const STORAGE_KEY_REPORT_SYNC_MODE = "cxr_report_sync_mode_v1";
+const LIVE_SYNC_ENDPOINT = "http://127.0.0.1:27182/sync";
+const STORAGE_KEY_LOCAL_UPDATED_AT = "cxr_local_updated_at_v1";
+const STORAGE_KEY_GIST_TOKEN = "cxr_gist_token_v1";
+const STORAGE_KEY_GIST_ID = "cxr_gist_id_v1";
+const STORAGE_KEY_GIST_AUTO_SYNC = "cxr_gist_auto_sync_v1";
+const STORAGE_KEY_GIST_LAST_SYNC = "cxr_gist_last_sync_v1";
+const GIST_SETTINGS_FILENAME = "cxr-report-settings.json";
+const GIST_SETTINGS_DESCRIPTION = "CXR Radiology Report Builder - Cloud Settings & Templates";
 const DEFAULT_SPLIT_RATIO = 54.5;
+const DEFAULT_LINE_WRAP_WIDTH = 81;
 const BASE_DOC_TITLE = "CXR 放射科結構化報告助手 | Radiology Report Builder";
 const PACS_SECRET_PREFIX = "CXR_PACS_FETCH";
 const SEND_REPORT_SECRET_PREFIX = "CXR_SEND_REPORT";
@@ -255,12 +304,203 @@ const CATEGORY_SHORT_LABELS = {
   lines: "Devices",
 };
 
+const DEFAULT_PICKLIST_GROUPS = [
+  { id: "side", name: "side", options: ["right", "left", "bilateral"], multi: false },
+  { id: "lobe", name: "lobe", options: ["RUL", "RML", "RLL", "LUL", "LLL"], multi: true },
+  {
+    id: "zone",
+    name: "zone",
+    options: [
+      "right upper lung zone",
+      "right middle lung zone",
+      "right lower lung zone",
+      "left upper lung zone",
+      "left lower lung zone",
+      "bilateral lower lung zones",
+    ],
+    multi: true,
+  },
+  { id: "cert", name: "cert", options: ["probably", "likely", "consistent with", "favor", "suspect"], multi: false },
+  { id: "severity", name: "severity", options: ["mild", "moderate", "marked"], multi: false },
+  { id: "change", name: "change", options: ["stable", "mildly improved", "progressed", "newly developed"], multi: false },
+];
+
+function clonePicklistGroups(groups) {
+  return (groups || []).map((g, idx) => ({
+    id: g.id || `grp_${Date.now()}_${idx}`,
+    name: String(g.name || "").trim(),
+    options: Array.isArray(g.options) ? g.options.map((o) => String(o).trim()).filter(Boolean) : [],
+    multi: Boolean(g.multi),
+  }));
+}
+
+function loadPicklistGroups() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PICKLIST_GROUPS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const cleaned = clonePicklistGroups(parsed).filter((g) => g.name && g.options.length > 0);
+        if (cleaned.length > 0) {
+          state.picklistGroups = cleaned;
+          return;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("讀取快捷變數群組失敗，使用預設群組:", err);
+  }
+  state.picklistGroups = clonePicklistGroups(DEFAULT_PICKLIST_GROUPS);
+}
+
+function savePicklistGroups() {
+  try {
+    localStorage.setItem(STORAGE_KEY_PICKLIST_GROUPS, JSON.stringify(state.picklistGroups));
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存快捷變數群組失敗:", err);
+  }
+}
+
+function getPicklistGroupByName(name) {
+  const lower = String(name || "").toLowerCase();
+  const list = state.picklistGroups && state.picklistGroups.length > 0 ? state.picklistGroups : DEFAULT_PICKLIST_GROUPS;
+  const direct = list.find((g) => g.name.toLowerCase() === lower);
+  if (direct) return direct;
+  if (lower === "certainty") {
+    return list.find((g) => g.name.toLowerCase() === "cert") || null;
+  }
+  return null;
+}
+
+function capitalizeFirstChar(str) {
+  if (!str) return str;
+  if (/^[A-Z]{2,}/.test(str)) return str;
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function formatFieldValues(options, selectedIndices) {
+  const sorted = [...new Set(selectedIndices)]
+    .filter((i) => typeof i === "number" && i >= 0 && i < options.length)
+    .sort((a, b) => a - b);
+  const picked = (sorted.length > 0 ? sorted : [0]).map((i) => options[i]);
+  if (picked.length === 1) return picked[0];
+  if (picked.length === 2) return `${picked[0]} and ${picked[1]}`;
+  return `${picked.slice(0, -1).join(", ")}, and ${picked[picked.length - 1]}`;
+}
+
+function resolvePicklistToken(inner) {
+  const trimmed = String(inner || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.includes("|")) {
+    const isMulti = trimmed.startsWith("+");
+    const body = isMulti ? trimmed.slice(1) : trimmed;
+    const opts = body
+      .split("|")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    return opts.length >= 2 ? { options: opts, multi: isMulti } : null;
+  }
+  const group = getPicklistGroupByName(trimmed);
+  if (!group || group.options.length === 0) return null;
+  const startsUpper = /^[A-Z]/.test(trimmed);
+  const opts = startsUpper ? group.options.map(capitalizeFirstChar) : [...group.options];
+  return { options: opts, multi: Boolean(group.multi) };
+}
+
+function parsePhraseTemplate(rawText, prevFields = null) {
+  const source = String(rawText || "");
+  const regex = /\{([^{}]+)\}/g;
+  const segments = [];
+  const fields = [];
+  let lastIdx = 0;
+  let fieldSeq = 0;
+  let match;
+
+  while ((match = regex.exec(source)) !== null) {
+    const resolved = resolvePicklistToken(match[1]);
+    if (!resolved) continue;
+    const { options, multi } = resolved;
+
+    if (match.index > lastIdx) {
+      segments.push({ type: "text", text: source.slice(lastIdx, match.index) });
+    }
+
+    const fieldId = `fld_${fieldSeq}`;
+    let selectedIndices = [0];
+    if (Array.isArray(prevFields) && prevFields[fieldSeq]) {
+      const prev = prevFields[fieldSeq];
+      if (Array.isArray(prev.selectedIndices) && prev.selectedIndices.length > 0) {
+        const mapped = prev.selectedIndices
+          .map((i) => (prev.options && prev.options[i] !== undefined ? options.indexOf(prev.options[i]) : i))
+          .filter((i) => i >= 0 && i < options.length);
+        if (mapped.length > 0) {
+          selectedIndices = multi ? [...new Set(mapped)].sort((a, b) => a - b) : [mapped[0]];
+        }
+      } else {
+        const matchIdx = options.indexOf(prev.value);
+        if (matchIdx !== -1) {
+          selectedIndices = [matchIdx];
+        } else if (typeof prev.selectedIndex === "number" && prev.selectedIndex >= 0 && prev.selectedIndex < options.length) {
+          selectedIndices = [prev.selectedIndex];
+        }
+      }
+    }
+
+    const field = {
+      id: fieldId,
+      options,
+      multi,
+      selectedIndices,
+      selectedIndex: selectedIndices[0],
+      value: formatFieldValues(options, selectedIndices),
+    };
+    fields.push(field);
+    segments.push({ type: "field", fieldId });
+    fieldSeq += 1;
+    lastIdx = regex.lastIndex;
+  }
+
+  if (lastIdx < source.length) {
+    segments.push({ type: "text", text: source.slice(lastIdx) });
+  }
+
+  const resolvedText = renderTemplateSegments(segments, fields);
+  return {
+    resolvedText,
+    fields,
+    templateSegments: fields.length > 0 ? segments : null,
+  };
+}
+
+function renderTemplateSegments(segments, fields) {
+  if (!Array.isArray(segments) || segments.length === 0) return "";
+  const fieldMap = new Map((fields || []).map((f) => [f.id, f.value]));
+  return segments
+    .map((seg) => (seg.type === "field" ? fieldMap.get(seg.fieldId) ?? "" : seg.text))
+    .join("");
+}
+
+function getPhraseSearchableText(phrase) {
+  const en = String(phrase.en || "");
+  const parsed = parsePhraseTemplate(en);
+  if (parsed.fields.length === 0) return en;
+  const allOptions = parsed.fields.flatMap((f) => f.options).join(" ");
+  return `${en} ${allOptions}`;
+}
+
 // 應用程式狀態
 const state = {
   categories: [],
+  picklistGroups: [],
+  picklistDraftGroups: [],
   checkedIds: new Set(),
   selectedOrder: [], // 已勾選片語的顯示順序（支援拖曳調整）
-  draggingBulletId: null,
+  reportHeaderText: "",
+  reportBlocks: [], // [{ id, phraseId, text }]
+  selectedBlockIds: new Set(),
+  lastSelectedBlockId: null,
+  draggingBlockIds: [],
   undoStack: [],
   lastViewValue: "",
   lastBulletStyle: "",
@@ -272,10 +512,8 @@ const state = {
   reportAc: {
     items: [],
     activeIndex: 0,
-    lineStart: 0,
-    replaceEnd: 0,
-    prefix: "",
-    lineIndex: 0,
+    blockId: null,
+    inputEl: null,
   },
   isManuallyEdited: false,
   editingPhraseId: null, // 正在編輯的片語 ID
@@ -289,6 +527,26 @@ const state = {
   activeSendReqId: null,
   sendPollTimer: null,
   sendPollAttempts: 0,
+  reportSyncMode: "send", // "send" | "live"
+  liveSync: {
+    timer: null,
+    inFlight: false,
+    pendingText: null,
+    lastSyncedText: null,
+    status: "idle", // idle | syncing | synced | error
+    message: "",
+  },
+  cloudSync: {
+    token: "",
+    gistId: "",
+    autoSync: true,
+    lastSyncAt: "",
+    status: "disconnected", // disconnected | connected | syncing | error
+    message: "",
+    timer: null,
+    inFlight: false,
+    suppressAutoSync: false,
+  },
 };
 
 // DOM 元素參照
@@ -304,21 +562,58 @@ const dom = {
   refreshPacsDatesBtn: document.getElementById("refreshPacsDatesBtn"),
   pacsDatesContainer: document.getElementById("pacsDatesContainer"),
   bulletStyleSelect: document.getElementById("bulletStyleSelect"),
-  reportBulletList: document.getElementById("reportBulletList"),
-  reportOutput: document.getElementById("reportOutput"),
+  lineWrapWidthInput: document.getElementById("lineWrapWidthInput"),
+  reportSyncModeSelect: document.getElementById("reportSyncModeSelect"),
+  liveSyncStatusBtn: document.getElementById("liveSyncStatusBtn"),
+  liveSyncStatusLabel: document.getElementById("liveSyncStatusLabel"),
+  reportEditor: document.getElementById("reportEditor"),
   reportAutocomplete: document.getElementById("reportAutocomplete"),
+  blockSelectionBar: document.getElementById("blockSelectionBar"),
+  blockSelectionCount: document.getElementById("blockSelectionCount"),
+  moveSelectedUpBtn: document.getElementById("moveSelectedUpBtn"),
+  moveSelectedDownBtn: document.getElementById("moveSelectedDownBtn"),
+  deleteSelectedBlocksBtn: document.getElementById("deleteSelectedBlocksBtn"),
+  clearBlockSelectionBtn: document.getElementById("clearBlockSelectionBtn"),
   manualEditBanner: document.getElementById("manualEditBanner"),
   resyncBtn: document.getElementById("resyncBtn"),
+  wrapReportBtn: document.getElementById("wrapReportBtn"),
   sendReportBtn: document.getElementById("sendReportBtn"),
   presetNormalBtn: document.getElementById("presetNormalBtn"),
   clearAllBtn: document.getElementById("clearAllBtn"),
+  openCloudSyncModalBtn: document.getElementById("openCloudSyncModalBtn"),
+  settingsSyncBadge: document.getElementById("settingsSyncBadge"),
+  openPicklistModalBtn: document.getElementById("openPicklistModalBtn"),
   resetPhrasesBtn: document.getElementById("resetPhrasesBtn"),
+  picklistModal: document.getElementById("picklistModal"),
+  picklistModalBody: document.getElementById("picklistModalBody"),
+  closePicklistModalBtn: document.getElementById("closePicklistModalBtn"),
+  addPicklistGroupBtn: document.getElementById("addPicklistGroupBtn"),
+  resetPicklistGroupsBtn: document.getElementById("resetPicklistGroupsBtn"),
+  cancelPicklistModalBtn: document.getElementById("cancelPicklistModalBtn"),
+  savePicklistModalBtn: document.getElementById("savePicklistModalBtn"),
+  cloudSyncModal: document.getElementById("cloudSyncModal"),
+  closeCloudSyncModalBtn: document.getElementById("closeCloudSyncModalBtn"),
+  cloudSyncStatusBox: document.getElementById("cloudSyncStatusBox"),
+  cloudSyncStatusText: document.getElementById("cloudSyncStatusText"),
+  cloudGistLink: document.getElementById("cloudGistLink"),
+  gistTokenInput: document.getElementById("gistTokenInput"),
+  toggleGistTokenVisBtn: document.getElementById("toggleGistTokenVisBtn"),
+  gistIdInput: document.getElementById("gistIdInput"),
+  gistAutoSyncCheck: document.getElementById("gistAutoSyncCheck"),
+  connectCloudSyncBtn: document.getElementById("connectCloudSyncBtn"),
+  pushCloudSyncBtn: document.getElementById("pushCloudSyncBtn"),
+  pullCloudSyncBtn: document.getElementById("pullCloudSyncBtn"),
+  disconnectCloudSyncBtn: document.getElementById("disconnectCloudSyncBtn"),
+  exportSettingsJsonBtn: document.getElementById("exportSettingsJsonBtn"),
+  importSettingsJsonBtn: document.getElementById("importSettingsJsonBtn"),
+  importSettingsFileInput: document.getElementById("importSettingsFileInput"),
   phraseSearchInput: document.getElementById("phraseSearchInput"),
   clearSearchBtn: document.getElementById("clearSearchBtn"),
   searchMatchCount: document.getElementById("searchMatchCount"),
   searchShortcutHint: document.getElementById("searchShortcutHint"),
   categoryFilterBar: document.getElementById("categoryFilterBar"),
   smartExcludeToggle: document.getElementById("smartExcludeToggle"),
+  usePhraseTitleToggle: document.getElementById("usePhraseTitleToggle"),
   settingsWrapper: document.getElementById("settingsWrapper"),
   settingsToggleBtn: document.getElementById("settingsToggleBtn"),
   settingsPanel: document.getElementById("settingsPanel"),
@@ -338,16 +633,264 @@ let toastTimer = null;
 
 function init() {
   document.title = BASE_DOC_TITLE;
+  state.cloudSync.suppressAutoSync = true;
   loadTheme();
   loadHeaderVisibility();
   loadSplitRatio();
+  loadUsePhraseTitlePreference();
+  loadLineWrapWidthPreference();
+  loadBulletStylePreference();
+  loadSmartExcludePreference();
+  loadReportSyncModePreference();
+  loadPicklistGroups();
   loadCategories();
+  loadCloudSyncConfig();
+  state.cloudSync.suppressAutoSync = false;
   applyNormalPreset(false);
   state.lastViewValue = dom.viewSelect.value;
   state.lastBulletStyle = dom.bulletStyleSelect.value;
   bindEvents();
   renderCategories();
   updateReportOutput();
+  checkCloudSyncOnStartup();
+}
+
+function loadBulletStylePreference() {
+  if (!dom.bulletStyleSelect) return;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_BULLET_STYLE);
+    if (saved !== null) {
+      const hasOpt = Array.from(dom.bulletStyleSelect.options).some((o) => o.value === saved);
+      if (hasOpt) dom.bulletStyleSelect.value = saved;
+    }
+  } catch (err) {
+    console.warn("讀取條列符號設定失敗:", err);
+  }
+}
+
+function saveBulletStylePreference(val) {
+  try {
+    localStorage.setItem(STORAGE_KEY_BULLET_STYLE, String(val));
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存條列符號設定失敗:", err);
+  }
+}
+
+function loadSmartExcludePreference() {
+  if (!dom.smartExcludeToggle) return;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_SMART_EXCLUDE);
+    if (saved !== null) {
+      dom.smartExcludeToggle.checked = saved === "true";
+    }
+  } catch (err) {
+    console.warn("讀取智慧互斥設定失敗:", err);
+  }
+}
+
+function saveSmartExcludePreference(enabled) {
+  try {
+    localStorage.setItem(STORAGE_KEY_SMART_EXCLUDE, String(Boolean(enabled)));
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存智慧互斥設定失敗:", err);
+  }
+}
+
+function loadReportSyncModePreference() {
+  let mode = "send";
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_REPORT_SYNC_MODE);
+    if (saved === "live" || saved === "send") {
+      mode = saved;
+    }
+  } catch (err) {
+    console.warn("讀取報告傳送模式失敗:", err);
+  }
+  applyReportSyncMode(mode, false);
+}
+
+function applyReportSyncMode(mode, persist = true) {
+  const safeMode = mode === "live" ? "live" : "send";
+  state.reportSyncMode = safeMode;
+  if (dom.reportSyncModeSelect) {
+    dom.reportSyncModeSelect.value = safeMode;
+  }
+  if (dom.sendReportBtn) {
+    dom.sendReportBtn.hidden = safeMode === "live";
+  }
+  if (dom.liveSyncStatusBtn) {
+    dom.liveSyncStatusBtn.hidden = safeMode !== "live";
+  }
+  if (safeMode !== "live") {
+    if (state.liveSync.timer) {
+      clearTimeout(state.liveSync.timer);
+      state.liveSync.timer = null;
+    }
+  } else {
+    state.liveSync.lastSyncedText = null;
+    updateLiveSyncStatusUI("idle", "即時同步待命中");
+    if (persist) {
+      scheduleLiveReportSync(true);
+    }
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_KEY_REPORT_SYNC_MODE, safeMode);
+      notifyLocalDataChanged();
+    } catch (err) {
+      console.warn("儲存報告傳送模式失敗:", err);
+    }
+  }
+}
+
+function updateLiveSyncStatusUI(status, message) {
+  state.liveSync.status = status;
+  state.liveSync.message = message;
+  if (!dom.liveSyncStatusBtn || !dom.liveSyncStatusLabel) return;
+  dom.liveSyncStatusBtn.classList.remove("is-synced", "is-syncing", "is-error");
+  if (status === "synced") {
+    dom.liveSyncStatusBtn.classList.add("is-synced");
+  } else if (status === "syncing") {
+    dom.liveSyncStatusBtn.classList.add("is-syncing");
+  } else if (status === "error") {
+    dom.liveSyncStatusBtn.classList.add("is-error");
+  }
+  dom.liveSyncStatusLabel.textContent = message;
+}
+
+function scheduleLiveReportSync(immediate = false) {
+  if (state.reportSyncMode !== "live") return;
+  if (state.liveSync.timer) {
+    clearTimeout(state.liveSync.timer);
+    state.liveSync.timer = null;
+  }
+  const delay = immediate ? 0 : 220;
+  state.liveSync.timer = setTimeout(() => {
+    state.liveSync.timer = null;
+    performLiveReportSync(immediate);
+  }, delay);
+}
+
+async function performLiveReportSync(force = false) {
+  if (state.reportSyncMode !== "live") return;
+  const text = getReportOutputText();
+  if (!force && text === state.liveSync.lastSyncedText && state.liveSync.status === "synced") {
+    return;
+  }
+
+  if (state.liveSync.inFlight) {
+    state.liveSync.pendingText = text;
+    return;
+  }
+
+  state.liveSync.inFlight = true;
+  state.liveSync.pendingText = null;
+  updateLiveSyncStatusUI("syncing", "即時同步中...");
+
+  try {
+    const resp = await fetch(LIVE_SYNC_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      body: text,
+    });
+    const data = await resp.json();
+    if (data && data.ok) {
+      state.liveSync.lastSyncedText = text;
+      const nowStr = formatSyncTimestamp(new Date().toISOString());
+      updateLiveSyncStatusUI("synced", `已即時同步 ${nowStr}`);
+    } else {
+      updateLiveSyncStatusUI("error", (data && data.message) || "同步失敗（未找到 chk060）");
+    }
+  } catch {
+    updateLiveSyncStatusUI("error", "未偵測到 live_sync_report.ahk");
+  } finally {
+    state.liveSync.inFlight = false;
+    if (state.liveSync.pendingText !== null && state.reportSyncMode === "live") {
+      const nextText = state.liveSync.pendingText;
+      state.liveSync.pendingText = null;
+      if (nextText !== state.liveSync.lastSyncedText) {
+        performLiveReportSync(false);
+      }
+    }
+  }
+}
+
+function clampLineWrapWidth(value) {
+  const num = Number.parseInt(value, 10);
+  if (!Number.isFinite(num) || num < 0) return DEFAULT_LINE_WRAP_WIDTH;
+  if (num === 0) return 0;
+  return Math.max(20, Math.min(200, num));
+}
+
+function getLineWrapWidth() {
+  if (!dom.lineWrapWidthInput) return DEFAULT_LINE_WRAP_WIDTH;
+  const raw = dom.lineWrapWidthInput.value.trim();
+  if (raw === "") return 0;
+  return clampLineWrapWidth(raw);
+}
+
+function applyLineWrapGuideUI(width) {
+  if (dom.reportEditor) {
+    if (width > 0) {
+      dom.reportEditor.classList.add("has-wrap-guide");
+      dom.reportEditor.style.setProperty("--wrap-guide-ch", `${width}ch`);
+    } else {
+      dom.reportEditor.classList.remove("has-wrap-guide");
+    }
+  }
+  if (dom.wrapReportBtn) {
+    dom.wrapReportBtn.title =
+      width > 0
+        ? `依每行最多 ${width} 字元重新斷行並對齊縮排`
+        : "目前未限制行寬（請先在設定中指定每行最大字元）";
+  }
+}
+
+function loadLineWrapWidthPreference() {
+  let width = DEFAULT_LINE_WRAP_WIDTH;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_LINE_WRAP_WIDTH);
+    if (saved !== null) {
+      width = clampLineWrapWidth(saved);
+    }
+  } catch (err) {
+    console.warn("讀取每行最大字元設定失敗:", err);
+  }
+  if (dom.lineWrapWidthInput) {
+    dom.lineWrapWidthInput.value = String(width);
+  }
+  applyLineWrapGuideUI(width);
+}
+
+function saveLineWrapWidthPreference(width) {
+  try {
+    localStorage.setItem(STORAGE_KEY_LINE_WRAP_WIDTH, String(width));
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存每行最大字元設定失敗:", err);
+  }
+}
+
+function loadUsePhraseTitlePreference() {
+  if (!dom.usePhraseTitleToggle) return;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_USE_PHRASE_TITLE);
+    dom.usePhraseTitleToggle.checked = saved === null ? true : saved === "true";
+  } catch (err) {
+    console.warn("讀取片語標題顯示設定失敗:", err);
+    dom.usePhraseTitleToggle.checked = true;
+  }
+}
+
+function saveUsePhraseTitlePreference(enabled) {
+  try {
+    localStorage.setItem(STORAGE_KEY_USE_PHRASE_TITLE, String(Boolean(enabled)));
+    notifyLocalDataChanged();
+  } catch (err) {
+    console.warn("儲存片語標題顯示設定失敗:", err);
+  }
 }
 
 function clampSplitRatio(ratio) {
@@ -366,6 +909,7 @@ function setSplitRatio(ratio, persist = true) {
   if (persist) {
     try {
       localStorage.setItem(STORAGE_KEY_SPLIT_RATIO, clamped.toFixed(2));
+      notifyLocalDataChanged();
     } catch (err) {
       console.warn("儲存欄位寬度比例失敗:", err);
     }
@@ -478,6 +1022,7 @@ function setHeaderHidden(hidden) {
   }
   try {
     localStorage.setItem(STORAGE_KEY_HEADER_HIDDEN, String(hidden));
+    notifyLocalDataChanged();
   } catch (err) {
     console.warn("儲存標題列狀態失敗:", err);
   }
@@ -491,6 +1036,7 @@ function loadTheme() {
 function setTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem(STORAGE_KEY_THEME, theme);
+  notifyLocalDataChanged();
   if (theme === "dark") {
     dom.themeIcon.textContent = "☀️";
     dom.themeLabel.textContent = "淺色模式";
@@ -506,11 +1052,22 @@ function cloneDefaultCategories() {
     title: cat.title,
     phrases: cat.phrases.map((p) => ({
       id: p.id,
+      title: typeof p.title === "string" ? p.title : "",
       en: p.en,
       type: p.type,
       defaultChecked: Boolean(p.defaultChecked),
     })),
   }));
+}
+
+function getDefaultPhraseMap() {
+  const map = new Map();
+  DEFAULT_CATEGORIES.forEach((cat) => {
+    cat.phrases.forEach((p) => {
+      map.set(p.id, p);
+    });
+  });
+  return map;
 }
 
 function loadCategories() {
@@ -519,7 +1076,28 @@ function loadCategories() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        state.categories = parsed;
+        const defaultMap = getDefaultPhraseMap();
+        let migrated = false;
+        state.categories = parsed.map((cat) => ({
+          ...cat,
+          phrases: Array.isArray(cat.phrases)
+            ? cat.phrases.map((p) => {
+                if (typeof p.title === "string") {
+                  return p;
+                }
+                migrated = true;
+                const def = defaultMap.get(p.id);
+                const fallbackTitle = def && def.en === p.en && typeof def.title === "string" ? def.title : "";
+                return {
+                  ...p,
+                  title: fallbackTitle,
+                };
+              })
+            : [],
+        }));
+        if (migrated) {
+          saveCategories();
+        }
         return;
       }
     }
@@ -532,6 +1110,7 @@ function loadCategories() {
 function saveCategories() {
   try {
     localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(state.categories));
+    notifyLocalDataChanged();
   } catch (err) {
     console.warn("儲存片語庫失敗:", err);
   }
@@ -560,10 +1139,31 @@ function cloneCategories(categories) {
     title: cat.title,
     phrases: cat.phrases.map((p) => ({
       id: p.id,
+      title: typeof p.title === "string" ? p.title : "",
       en: p.en,
       type: p.type,
       defaultChecked: Boolean(p.defaultChecked),
     })),
+  }));
+}
+
+function cloneReportBlocks(blocks) {
+  return (blocks || []).map((b) => ({
+    id: b.id,
+    phraseId: b.phraseId || null,
+    text: String(b.text || ""),
+    textEditedManually: Boolean(b.textEditedManually),
+    templateSegments: Array.isArray(b.templateSegments) ? b.templateSegments.map((s) => ({ ...s })) : null,
+    fields: Array.isArray(b.fields)
+      ? b.fields.map((f) => ({
+          id: f.id,
+          options: [...f.options],
+          multi: Boolean(f.multi),
+          selectedIndices: Array.isArray(f.selectedIndices) ? [...f.selectedIndices] : [f.selectedIndex || 0],
+          selectedIndex: f.selectedIndex || 0,
+          value: f.value,
+        }))
+      : [],
   }));
 }
 
@@ -583,7 +1183,8 @@ function captureSnapshot(label = "", overrides = {}) {
       overrides.selectedPacsLabel !== undefined ? overrides.selectedPacsLabel : state.selectedPacsLabel,
     bulletStyle:
       overrides.bulletStyle !== undefined ? overrides.bulletStyle : dom.bulletStyleSelect.value,
-    reportOutputValue: dom.reportOutput.value,
+    reportHeaderText: state.reportHeaderText,
+    reportBlocks: cloneReportBlocks(state.reportBlocks),
     isManuallyEdited: state.isManuallyEdited,
   };
 }
@@ -625,16 +1226,15 @@ function undoLastAction() {
   renderCategories();
   renderPacsDateButtons();
   syncActivePacsDateChip();
-  renderReportBulletList();
 
   if (snapshot.isManuallyEdited) {
-    dom.reportOutput.value = snapshot.reportOutputValue;
+    state.reportHeaderText = snapshot.reportHeaderText || "";
+    state.reportBlocks = cloneReportBlocks(snapshot.reportBlocks);
     state.isManuallyEdited = true;
     dom.manualEditBanner.hidden = false;
+    renderReportEditor();
   } else {
-    dom.reportOutput.value = buildReportText();
-    state.isManuallyEdited = false;
-    dom.manualEditBanner.hidden = true;
+    updateReportOutput();
   }
 
   showToast(snapshot.label ? `↺ 已復原：${snapshot.label}` : "↺ 已復原上一步操作");
@@ -737,9 +1337,12 @@ function normalizePhraseText(text) {
 }
 
 // 新增片語
-function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true) {
+function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, rawTitle = "") {
   const en = normalizePhraseText(rawText);
-  if (!en) return false;
+  if (!en) {
+    showToast("片語內容不可為空");
+    return false;
+  }
 
   const targetCat = state.categories.find((c) => c.id === categoryId);
   if (!targetCat) return false;
@@ -747,6 +1350,7 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true) {
   pushUndoSnapshot("新增片語");
   const newPhrase = {
     id: `phrase_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: String(rawTitle || "").trim(),
     en,
     type,
     defaultChecked: false,
@@ -766,7 +1370,7 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true) {
 }
 
 // 修改片語
-function updatePhrase(categoryId, phraseId, rawText, newType) {
+function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "") {
   const en = normalizePhraseText(rawText);
   if (!en) {
     showToast("片語內容不可為空");
@@ -780,6 +1384,7 @@ function updatePhrase(categoryId, phraseId, rawText, newType) {
   if (!phrase) return false;
 
   pushUndoSnapshot("編輯片語");
+  phrase.title = String(rawTitle || "").trim();
   phrase.en = en;
   phrase.type = newType;
   state.editingPhraseId = null;
@@ -842,23 +1447,49 @@ function handlePhraseToggle(categoryId, phrase, isChecked, recordUndo = true) {
   updateReportOutput();
 }
 
-function createInlineEditorRow({ initialText = "", initialType = "abnormal", placeholder = "輸入英文報告片語...", onSave, onCancel }) {
+function createInlineEditorRow({
+  initialTitle = "",
+  initialText = "",
+  initialType = "abnormal",
+  titlePlaceholder = "顯示標題（選填，留空則顯示完整句子）",
+  placeholder = "輸入英文報告完整句子...",
+  onSave,
+  onCancel,
+}) {
   const row = document.createElement("div");
   row.className = "phrase-edit-row";
+
+  const topLine = document.createElement("div");
+  topLine.className = "phrase-edit-line";
+
+  const titleInput = document.createElement("input");
+  titleInput.type = "text";
+  titleInput.className = "phrase-edit-input phrase-edit-title-input";
+  titleInput.value = initialTitle;
+  titleInput.placeholder = titlePlaceholder;
+  titleInput.setAttribute("aria-label", "片語顯示標題");
+
+  const select = document.createElement("select");
+  select.className = "phrase-edit-select";
+  select.setAttribute("aria-label", "片語類型");
+  select.innerHTML = `
+    <option value="abnormal" ${initialType === "abnormal" ? "selected" : ""}>Abnormal</option>
+    <option value="normal" ${initialType === "normal" ? "selected" : ""}>Normal</option>
+    <option value="device" ${initialType === "device" ? "selected" : ""}>Device</option>
+  `;
+
+  topLine.appendChild(titleInput);
+  topLine.appendChild(select);
+
+  const bottomLine = document.createElement("div");
+  bottomLine.className = "phrase-edit-line";
 
   const input = document.createElement("input");
   input.type = "text";
   input.className = "phrase-edit-input";
   input.value = initialText;
   input.placeholder = placeholder;
-
-  const select = document.createElement("select");
-  select.className = "phrase-edit-select";
-  select.innerHTML = `
-    <option value="abnormal" ${initialType === "abnormal" ? "selected" : ""}>Abnormal</option>
-    <option value="normal" ${initialType === "normal" ? "selected" : ""}>Normal</option>
-    <option value="device" ${initialType === "device" ? "selected" : ""}>Device</option>
-  `;
+  input.setAttribute("aria-label", "英文報告完整句子");
 
   const btns = document.createElement("div");
   btns.className = "phrase-edit-btns";
@@ -874,11 +1505,25 @@ function createInlineEditorRow({ initialText = "", initialType = "abnormal", pla
   cancelBtn.textContent = "取消";
 
   const submitEdit = () => {
-    onSave(input.value, select.value);
+    onSave(input.value, select.value, titleInput.value);
   };
 
   saveBtn.addEventListener("click", submitEdit);
   cancelBtn.addEventListener("click", onCancel);
+
+  titleInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!input.value.trim()) {
+        input.focus();
+      } else {
+        submitEdit();
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      onCancel();
+    }
+  });
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -893,14 +1538,67 @@ function createInlineEditorRow({ initialText = "", initialType = "abnormal", pla
   btns.appendChild(saveBtn);
   btns.appendChild(cancelBtn);
 
-  row.appendChild(input);
-  row.appendChild(select);
-  row.appendChild(btns);
+  bottomLine.appendChild(input);
+  bottomLine.appendChild(btns);
+
+  const tokenBar = document.createElement("div");
+  tokenBar.className = "phrase-edit-tokens";
+  const tokenLabel = document.createElement("span");
+  tokenLabel.className = "phrase-edit-tokens-label";
+  tokenLabel.textContent = "插入變數：";
+  tokenBar.appendChild(tokenLabel);
+
+  const quickTokens = [
+    ...state.picklistGroups.map((g) => ({
+      token: `{${g.name}}`,
+      label: g.multi ? `{${g.name}}*` : `{${g.name}}`,
+      title: `插入 {${g.name}}${g.multi ? "（可複選）" : "（單選）"}：${g.options.join(" | ")}`,
+    })),
+    { token: "{選項1|選項2}", label: "{A|B}", title: "插入自訂單選變數（加 + 號如 {+A|B} 可複選）" },
+  ];
+
+  quickTokens.forEach(({ token, label, title }) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "phrase-token-chip";
+    chip.textContent = label;
+    chip.title = title;
+    chip.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+    });
+    chip.addEventListener("click", () => {
+      const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
+      const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
+      const before = input.value.slice(0, start);
+      const after = input.value.slice(end);
+      const needLeadingSpace = before.length > 0 && !/\s$/.test(before) ? " " : "";
+      const insertStr = `${needLeadingSpace}${token}`;
+      input.value = `${before}${insertStr}${after}`;
+      const nextPos = before.length + insertStr.length;
+      input.focus();
+      input.setSelectionRange(nextPos, nextPos);
+    });
+    tokenBar.appendChild(chip);
+  });
+
+  const manageGroupsBtn = document.createElement("button");
+  manageGroupsBtn.type = "button";
+  manageGroupsBtn.className = "phrase-token-chip phrase-token-chip-manage";
+  manageGroupsBtn.textContent = "⚙ 編輯群組";
+  manageGroupsBtn.title = "編輯快捷變數群組與單/複選設定";
+  manageGroupsBtn.addEventListener("click", () => {
+    openPicklistModal();
+  });
+  tokenBar.appendChild(manageGroupsBtn);
+
+  row.appendChild(topLine);
+  row.appendChild(bottomLine);
+  row.appendChild(tokenBar);
 
   // 自動聚焦輸入框
   requestAnimationFrame(() => {
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    titleInput.focus();
+    titleInput.setSelectionRange(titleInput.value.length, titleInput.value.length);
   });
 
   return row;
@@ -911,11 +1609,12 @@ function getSearchTokens(query) {
   return [...new Set(parts)];
 }
 
-function matchesSearchTokens(phraseText, catTitle, tokens) {
+function matchesSearchTokens(phrase, catTitle, tokens) {
   if (tokens.length === 0) return true;
-  const hayPhrase = phraseText.toLowerCase();
-  const hayCat = catTitle.toLowerCase();
-  return tokens.every((tok) => hayPhrase.includes(tok) || hayCat.includes(tok));
+  const hayEn = getPhraseSearchableText(phrase).toLowerCase();
+  const hayTitle = String(phrase.title || "").toLowerCase();
+  const hayCat = String(catTitle || "").toLowerCase();
+  return tokens.every((tok) => hayTitle.includes(tok) || hayEn.includes(tok) || hayCat.includes(tok));
 }
 
 function escapeRegExp(str) {
@@ -1099,7 +1798,7 @@ function renderCategories() {
 
     const filteredPhrases = cat.phrases.filter((p) => {
       if (isSearching) {
-        return matchesSearchTokens(p.en, cat.title, tokens);
+        return matchesSearchTokens(p, cat.title, tokens);
       }
       if (state.activeFilter === "selected") {
         return state.checkedIds.has(p.id);
@@ -1185,11 +1884,12 @@ function renderCategories() {
       // 若正在此分類內新增片語，顯示行內新增表單
       if (state.addingCategoryId === cat.id) {
         const addRow = createInlineEditorRow({
+          initialTitle: "",
           initialText: "",
           initialType: cat.id === "lines" ? "device" : "abnormal",
           placeholder: `Add phrase to ${cat.title}...`,
-          onSave: (val, type) => {
-            addPhrase(cat.id, val, type, true);
+          onSave: (val, type, title) => {
+            addPhrase(cat.id, val, type, true, title);
           },
           onCancel: () => {
             state.addingCategoryId = null;
@@ -1199,14 +1899,17 @@ function renderCategories() {
         list.appendChild(addRow);
       }
 
+      const usePhraseTitle = dom.usePhraseTitleToggle ? dom.usePhraseTitleToggle.checked : true;
+
       filteredPhrases.forEach((phrase) => {
         // 若該片語正在編輯中，顯示行內編輯器
         if (state.editingPhraseId === phrase.id) {
           const editRow = createInlineEditorRow({
+            initialTitle: phrase.title || "",
             initialText: phrase.en,
             initialType: phrase.type,
-            onSave: (val, type) => {
-              updatePhrase(cat.id, phrase.id, val, type);
+            onSave: (val, type, title) => {
+              updatePhrase(cat.id, phrase.id, val, type, title);
             },
             onCancel: () => {
               state.editingPhraseId = null;
@@ -1241,10 +1944,26 @@ function renderCategories() {
         const content = document.createElement("div");
         content.className = "phrase-content";
 
-        const enEl = document.createElement("div");
-        enEl.className = "phrase-en";
-        appendHighlightedText(enEl, phrase.en, tokens);
-        content.appendChild(enEl);
+        const customTitle = String(phrase.title || "").trim();
+        if (usePhraseTitle && customTitle) {
+          label.title = phrase.en;
+          const titleEl = document.createElement("div");
+          titleEl.className = "phrase-title";
+          appendHighlightedText(titleEl, customTitle, tokens);
+          content.appendChild(titleEl);
+
+          if (isSearching) {
+            const subEl = document.createElement("div");
+            subEl.className = "phrase-en-sub";
+            appendHighlightedText(subEl, phrase.en, tokens);
+            content.appendChild(subEl);
+          }
+        } else {
+          const enEl = document.createElement("div");
+          enEl.className = "phrase-en";
+          appendHighlightedText(enEl, phrase.en, tokens);
+          content.appendChild(enEl);
+        }
 
         // 右鍵開啟 Edit / Delete 選單
         label.addEventListener("contextmenu", (e) => {
@@ -1339,228 +2058,1607 @@ function getSelectedPhraseEntries() {
   return entries;
 }
 
-function buildReportText() {
-  const lines = [];
+function getCharDisplayWidth(ch) {
+  const code = ch.codePointAt(0);
+  if (
+    (code >= 0x1100 && code <= 0x115f) ||
+    (code >= 0x2e80 && code <= 0xa4cf) ||
+    (code >= 0xac00 && code <= 0xd7a3) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0xfe10 && code <= 0xfe19) ||
+    (code >= 0xfe30 && code <= 0xfe6f) ||
+    (code >= 0xff00 && code <= 0xff60) ||
+    (code >= 0xffe0 && code <= 0xffe6)
+  ) {
+    return 2;
+  }
+  return 1;
+}
 
-  // 1. 投照方式 (例如 Chest PA view:)
-  const viewText = dom.viewSelect.value.trim();
-  if (viewText) {
-    lines.push(viewText);
+function getDisplayWidth(str) {
+  let width = 0;
+  for (const ch of str) {
+    width += getCharDisplayWidth(ch);
+  }
+  return width;
+}
+
+function wrapTextWithPrefix(prefix, text, maxWidth) {
+  const cleanPrefix = String(prefix || "");
+  const cleanText = String(text || "");
+  if (!maxWidth || maxWidth <= 0) {
+    return `${cleanPrefix}${cleanText}`;
   }
 
-  // 2. 前期比較 (Comparison)
+  const prefixWidth = getDisplayWidth(cleanPrefix);
+  const indent = " ".repeat(prefixWidth);
+  const rawSegments = cleanText.replace(/\r\n/g, "\n").split("\n");
+  const outLines = [];
+
+  rawSegments.forEach((segment, segIdx) => {
+    const linePrefix = segIdx === 0 ? cleanPrefix : indent;
+    const words = segment.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      outLines.push(linePrefix.trimEnd());
+      return;
+    }
+
+    let currentLine = linePrefix;
+    let currentWidth = prefixWidth;
+    let hasWordOnLine = false;
+
+    words.forEach((word) => {
+      const wordWidth = getDisplayWidth(word);
+      const sepWidth = hasWordOnLine ? 1 : 0;
+      if (hasWordOnLine && currentWidth + sepWidth + wordWidth > maxWidth) {
+        outLines.push(currentLine);
+        currentLine = `${indent}${word}`;
+        currentWidth = prefixWidth + wordWidth;
+        hasWordOnLine = true;
+      } else {
+        currentLine += (hasWordOnLine ? " " : "") + word;
+        currentWidth += sepWidth + wordWidth;
+        hasWordOnLine = true;
+      }
+    });
+
+    outLines.push(currentLine);
+  });
+
+  return outLines.join("\n");
+}
+
+function reflowReportText(rawText, maxWidth) {
+  if (!maxWidth || maxWidth <= 0) return rawText;
+  const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  const bulletRegex = /^(\s*(?:[-•*]\s+|\d+\.\s+))(.*)$/;
+
+  lines.forEach((line) => {
+    if (line.trim() === "") {
+      blocks.push({ isBlank: true });
+      return;
+    }
+
+    const bulletMatch = line.match(bulletRegex);
+    if (bulletMatch) {
+      const prefix = bulletMatch[1];
+      const text = bulletMatch[2].trim();
+      blocks.push({
+        isBlank: false,
+        isBullet: true,
+        prefix,
+        indentWidth: getDisplayWidth(prefix),
+        text,
+      });
+      return;
+    }
+
+    const leadingSpacesMatch = line.match(/^(\s*)(.*)$/);
+    const leadingSpaces = leadingSpacesMatch ? leadingSpacesMatch[1] : "";
+    const content = leadingSpacesMatch ? leadingSpacesMatch[2].trim() : line.trim();
+    const prevBlock = blocks.length > 0 ? blocks[blocks.length - 1] : null;
+
+    if (
+      prevBlock &&
+      !prevBlock.isBlank &&
+      prevBlock.isBullet &&
+      leadingSpaces.length > 0 &&
+      getDisplayWidth(leadingSpaces) >= prevBlock.indentWidth
+    ) {
+      prevBlock.text = prevBlock.text ? `${prevBlock.text} ${content}` : content;
+      return;
+    }
+
+    blocks.push({
+      isBlank: false,
+      isBullet: false,
+      prefix: leadingSpaces,
+      indentWidth: getDisplayWidth(leadingSpaces),
+      text: content,
+    });
+  });
+
+  return blocks
+    .map((block) => (block.isBlank ? "" : wrapTextWithPrefix(block.prefix, block.text, maxWidth)))
+    .join("\n");
+}
+
+function getBulletPrefix(idx) {
+  const bulletStyle = dom.bulletStyleSelect ? dom.bulletStyleSelect.value : "- ";
+  return bulletStyle === "number" ? `${idx + 1}. ` : bulletStyle;
+}
+
+function wrapBodyLines(text, maxBodyWidth) {
+  const clean = String(text || "").replace(/\r\n/g, "\n");
+  if (!maxBodyWidth || maxBodyWidth <= 0) return clean;
+  const limit = Math.max(10, maxBodyWidth);
+  const segments = clean.split("\n");
+  const out = [];
+
+  segments.forEach((segment) => {
+    const words = segment.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      out.push("");
+      return;
+    }
+    let currentLine = "";
+    let currentWidth = 0;
+    words.forEach((word) => {
+      const wordWidth = getDisplayWidth(word);
+      const sepWidth = currentLine ? 1 : 0;
+      if (currentLine && currentWidth + sepWidth + wordWidth > limit) {
+        out.push(currentLine);
+        currentLine = word;
+        currentWidth = wordWidth;
+      } else {
+        currentLine += (currentLine ? " " : "") + word;
+        currentWidth += sepWidth + wordWidth;
+      }
+    });
+    out.push(currentLine);
+  });
+
+  return out.join("\n");
+}
+
+function reflowBlockBody(text, maxBodyWidth) {
+  const clean = String(text || "").replace(/\r\n/g, "\n").trim();
+  if (!clean) return "";
+  const joined = clean
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  return wrapBodyLines(joined, maxBodyWidth);
+}
+
+function buildReportHeaderText() {
+  const lines = [];
+  const maxWidth = getLineWrapWidth();
+
+  const viewText = dom.viewSelect.value.trim();
+  if (viewText) {
+    lines.push(wrapTextWithPrefix("", viewText, maxWidth));
+  }
+
   if (dom.includeComparisonCheck.checked) {
     const compVal = dom.comparisonInput.value.trim();
     if (compVal) {
       const suffix = compVal.endsWith(".") ? "" : ".";
-      lines.push(`Compared with previous CXR: ${compVal}${suffix}`);
+      lines.push(wrapTextWithPrefix("", `Compared with previous CXR: ${compVal}${suffix}`, maxWidth));
     } else {
       lines.push("Compared with previous CXR:");
     }
   }
 
-  // 空行分隔標頭與發現項目
-  lines.push("");
+  return lines.join("\n");
+}
 
-  // 3. 依已選順序（支援拖曳排序）收集片語
+function buildReportBlocksFromSelection(preserveExistingFields = true) {
   const selectedEntries = getSelectedPhraseEntries();
-  const bulletStyle = dom.bulletStyleSelect.value;
-  selectedEntries.forEach((phrase, idx) => {
-    if (bulletStyle === "number") {
-      lines.push(`${idx + 1}. ${phrase.en}`);
-    } else {
-      lines.push(`${bulletStyle}${phrase.en}`);
-    }
+  const maxWidth = getLineWrapWidth();
+  const prevFieldMap = new Map();
+  if (preserveExistingFields) {
+    state.reportBlocks.forEach((b) => {
+      if (b.phraseId && Array.isArray(b.fields) && b.fields.length > 0) {
+        prevFieldMap.set(b.phraseId, b.fields);
+      }
+    });
+  }
+
+  return selectedEntries.map((phrase, idx) => {
+    const prefixWidth = getDisplayWidth(getBulletPrefix(idx));
+    const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
+    const parsed = parsePhraseTemplate(phrase.en, prevFieldMap.get(phrase.id) || null);
+    return {
+      id: `blk_${phrase.id}`,
+      phraseId: phrase.id,
+      text: wrapBodyLines(parsed.resolvedText, bodyMaxWidth),
+      textEditedManually: false,
+      templateSegments: parsed.templateSegments,
+      fields: parsed.fields,
+    };
+  });
+}
+
+function createEmptyReportBlock() {
+  return {
+    id: `blk_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    phraseId: null,
+    text: "",
+    textEditedManually: false,
+    templateSegments: null,
+    fields: [],
+  };
+}
+
+function getReportOutputText() {
+  const lines = [];
+  const maxWidth = getLineWrapWidth();
+
+  const headerLines = String(state.reportHeaderText || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+  const hasHeader = headerLines.some((l) => l.trim().length > 0);
+  if (hasHeader) {
+    headerLines.forEach((line) => {
+      if (line.trim() === "") {
+        lines.push("");
+      } else {
+        lines.push(wrapTextWithPrefix("", line, maxWidth));
+      }
+    });
+  }
+
+  const nonEmptyBlocks = state.reportBlocks.filter((b) => b.text.trim().length > 0);
+  if (hasHeader && nonEmptyBlocks.length > 0) {
+    lines.push("");
+  }
+
+  nonEmptyBlocks.forEach((block, idx) => {
+    const prefix = getBulletPrefix(idx);
+    const joined = block.text
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join(" ");
+    lines.push(wrapTextWithPrefix(prefix, joined, maxWidth));
   });
 
   return lines.join("\n");
 }
 
-function clearBulletDropIndicators() {
-  if (!dom.reportBulletList) return;
-  dom.reportBulletList.querySelectorAll(".report-bullet-item").forEach((el) => {
+function syncSelectedOrderFromBlocks() {
+  const orderedPhraseIds = [];
+  state.reportBlocks.forEach((block) => {
+    if (block.phraseId && state.checkedIds.has(block.phraseId) && !orderedPhraseIds.includes(block.phraseId)) {
+      orderedPhraseIds.push(block.phraseId);
+    }
+  });
+  state.selectedOrder.forEach((id) => {
+    if (state.checkedIds.has(id) && !orderedPhraseIds.includes(id)) {
+      orderedPhraseIds.push(id);
+    }
+  });
+  state.selectedOrder = orderedPhraseIds;
+}
+
+function markReportManuallyEdited() {
+  state.isManuallyEdited = true;
+  if (dom.manualEditBanner) {
+    dom.manualEditBanner.hidden = false;
+  }
+}
+
+function autoResizeTextarea(ta) {
+  if (!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = `${ta.scrollHeight}px`;
+}
+
+function clearBlockDropIndicators() {
+  if (!dom.reportEditor) return;
+  dom.reportEditor.querySelectorAll(".report-block").forEach((el) => {
     el.classList.remove("drop-before", "drop-after");
   });
 }
 
-function uncheckFromBulletList(phraseId, restoreFocus = false) {
-  const prevIdx = state.selectedOrder.indexOf(phraseId);
-  if (prevIdx === -1) return;
+function moveReportBlock(fromIdx, toIdx, focusCaret = null) {
+  if (fromIdx < 0 || fromIdx >= state.reportBlocks.length) return;
+  if (toIdx < 0 || toIdx >= state.reportBlocks.length || fromIdx === toIdx) return;
 
-  pushUndoSnapshot("取消選取列點");
-  removeCheckedId(phraseId);
-  renderCategories();
-  updateReportOutput();
+  pushUndoSnapshot("調整列點順序");
+  const [moved] = state.reportBlocks.splice(fromIdx, 1);
+  state.reportBlocks.splice(toIdx, 0, moved);
+  syncSelectedOrderFromBlocks();
 
-  if (restoreFocus && dom.reportBulletList && !dom.reportBulletList.hidden) {
-    const items = dom.reportBulletList.querySelectorAll(".report-bullet-item");
-    if (items.length > 0) {
-      const nextIdx = Math.min(prevIdx, items.length - 1);
-      items[nextIdx].focus();
+  const maxWidth = getLineWrapWidth();
+  if (maxWidth > 0 && dom.bulletStyleSelect && dom.bulletStyleSelect.value === "number") {
+    state.reportBlocks.forEach((blk, idx) => {
+      const pw = getDisplayWidth(getBulletPrefix(idx));
+      blk.text = reflowBlockBody(blk.text, Math.max(10, maxWidth - pw));
+    });
+  }
+
+  renderReportEditor(
+    focusCaret !== null
+      ? { type: "block", blockId: moved.id, caret: focusCaret }
+      : null
+  );
+}
+
+function removeReportBlock(blockId, focusPrev = false) {
+  const idx = state.reportBlocks.findIndex((b) => b.id === blockId);
+  if (idx === -1) return;
+  const target = state.reportBlocks[idx];
+
+  pushUndoSnapshot("移除報告列點");
+  state.reportBlocks.splice(idx, 1);
+  state.selectedBlockIds.delete(blockId);
+  if (state.lastSelectedBlockId === blockId) {
+    state.lastSelectedBlockId = null;
+  }
+
+  if (target.phraseId && state.checkedIds.has(target.phraseId)) {
+    removeCheckedId(target.phraseId);
+    renderCategories();
+  } else {
+    markReportManuallyEdited();
+  }
+
+  let focusTarget = null;
+  if (focusPrev && state.reportBlocks.length > 0) {
+    const nextIdx = Math.max(0, idx - 1);
+    const prevBlock = state.reportBlocks[nextIdx];
+    focusTarget = { type: "block", blockId: prevBlock.id, caret: prevBlock.text.length };
+  }
+
+  renderReportEditor(focusTarget);
+}
+
+function pruneSelectedBlocks() {
+  const validIds = new Set(state.reportBlocks.map((b) => b.id));
+  for (const id of [...state.selectedBlockIds]) {
+    if (!validIds.has(id)) {
+      state.selectedBlockIds.delete(id);
+    }
+  }
+  if (state.lastSelectedBlockId && !validIds.has(state.lastSelectedBlockId)) {
+    state.lastSelectedBlockId = null;
+  }
+}
+
+function updateBlockSelectionUI() {
+  pruneSelectedBlocks();
+  if (dom.reportEditor) {
+    dom.reportEditor.querySelectorAll(".report-block").forEach((el) => {
+      el.classList.toggle("is-selected", state.selectedBlockIds.has(el.dataset.blockId));
+    });
+  }
+  const count = state.selectedBlockIds.size;
+  if (dom.blockSelectionBar && dom.blockSelectionCount) {
+    dom.blockSelectionBar.hidden = count === 0;
+    if (count > 0) {
+      dom.blockSelectionCount.textContent = `已選 ${count} 項`;
     }
   }
 }
 
-function renderReportBulletList() {
-  if (!dom.reportBulletList) return;
-  const selectedEntries = getSelectedPhraseEntries();
-  dom.reportBulletList.innerHTML = "";
+function clearBlockSelection() {
+  if (state.selectedBlockIds.size === 0 && !state.lastSelectedBlockId) return;
+  state.selectedBlockIds.clear();
+  state.lastSelectedBlockId = null;
+  updateBlockSelectionUI();
+}
 
-  if (selectedEntries.length === 0) {
-    dom.reportBulletList.hidden = true;
+function selectBlockByClick(blockId, e) {
+  const idx = state.reportBlocks.findIndex((b) => b.id === blockId);
+  if (idx === -1) return;
+
+  if (e && e.shiftKey && state.lastSelectedBlockId) {
+    const anchorIdx = state.reportBlocks.findIndex((b) => b.id === state.lastSelectedBlockId);
+    if (anchorIdx !== -1) {
+      const start = Math.min(anchorIdx, idx);
+      const end = Math.max(anchorIdx, idx);
+      if (!(e.ctrlKey || e.metaKey)) {
+        state.selectedBlockIds.clear();
+      }
+      for (let i = start; i <= end; i += 1) {
+        state.selectedBlockIds.add(state.reportBlocks[i].id);
+      }
+      updateBlockSelectionUI();
+      return;
+    }
+  }
+
+  if (e && (e.ctrlKey || e.metaKey)) {
+    if (state.selectedBlockIds.has(blockId)) {
+      state.selectedBlockIds.delete(blockId);
+    } else {
+      state.selectedBlockIds.add(blockId);
+    }
+    state.lastSelectedBlockId = blockId;
+    updateBlockSelectionUI();
     return;
   }
 
-  dom.reportBulletList.hidden = false;
-  const bulletStyle = dom.bulletStyleSelect.value;
+  // 單純點擊把手：若原本只選此項則取消選取，否則選取此項
+  if (state.selectedBlockIds.size === 1 && state.selectedBlockIds.has(blockId)) {
+    state.selectedBlockIds.clear();
+    state.lastSelectedBlockId = null;
+  } else {
+    state.selectedBlockIds.clear();
+    state.selectedBlockIds.add(blockId);
+    state.lastSelectedBlockId = blockId;
+  }
+  updateBlockSelectionUI();
+}
 
-  selectedEntries.forEach((phrase, idx) => {
-    const item = document.createElement("div");
-    item.className = "report-bullet-item";
-    item.draggable = true;
-    item.tabIndex = 0;
-    item.dataset.phraseId = phrase.id;
-    item.title = "拖曳以調整順序，點選後按 Delete 可取消選取";
+function reflowNumberedBlocksIfNeeded() {
+  const maxWidth = getLineWrapWidth();
+  if (maxWidth > 0 && dom.bulletStyleSelect && dom.bulletStyleSelect.value === "number") {
+    state.reportBlocks.forEach((blk, i) => {
+      const pw = getDisplayWidth(getBulletPrefix(i));
+      blk.text = reflowBlockBody(blk.text, Math.max(10, maxWidth - pw));
+    });
+  }
+}
 
-    const handle = document.createElement("span");
-    handle.className = "report-bullet-handle";
-    handle.textContent = "⋮⋮";
-    handle.setAttribute("aria-hidden", "true");
+function moveSelectedBlocksByStep(delta, focusHandleBlockId = null) {
+  pruneSelectedBlocks();
+  if (state.selectedBlockIds.size === 0) return;
 
-    const prefixText = bulletStyle === "number" ? `${idx + 1}. ` : bulletStyle;
-    if (prefixText) {
-      const prefix = document.createElement("span");
-      prefix.className = "report-bullet-prefix";
-      prefix.textContent = prefixText;
-      item.appendChild(handle);
-      item.appendChild(prefix);
+  const blocks = [...state.reportBlocks];
+  let changed = false;
+
+  if (delta < 0) {
+    if (!state.selectedBlockIds.has(blocks[0].id)) {
+      for (let i = 1; i < blocks.length; i += 1) {
+        if (state.selectedBlockIds.has(blocks[i].id) && !state.selectedBlockIds.has(blocks[i - 1].id)) {
+          [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]];
+          changed = true;
+        }
+      }
+    }
+  } else if (delta > 0) {
+    if (!state.selectedBlockIds.has(blocks[blocks.length - 1].id)) {
+      for (let i = blocks.length - 2; i >= 0; i -= 1) {
+        if (state.selectedBlockIds.has(blocks[i].id) && !state.selectedBlockIds.has(blocks[i + 1].id)) {
+          [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]];
+          changed = true;
+        }
+      }
+    }
+  }
+
+  if (!changed) return;
+
+  pushUndoSnapshot("調整列點順序");
+  state.reportBlocks = blocks;
+  syncSelectedOrderFromBlocks();
+  reflowNumberedBlocksIfNeeded();
+  renderReportEditor(
+    focusHandleBlockId ? { type: "handle", blockId: focusHandleBlockId } : null
+  );
+}
+
+function deleteSelectedBlocks() {
+  pruneSelectedBlocks();
+  const count = state.selectedBlockIds.size;
+  if (count === 0) return;
+
+  pushUndoSnapshot(count > 1 ? `移除 ${count} 項列點` : "移除報告列點");
+  const removedBlocks = state.reportBlocks.filter((b) => state.selectedBlockIds.has(b.id));
+  state.reportBlocks = state.reportBlocks.filter((b) => !state.selectedBlockIds.has(b.id));
+  state.selectedBlockIds.clear();
+  state.lastSelectedBlockId = null;
+
+  let uncheckedAny = false;
+  removedBlocks.forEach((b) => {
+    if (b.phraseId && state.checkedIds.has(b.phraseId)) {
+      removeCheckedId(b.phraseId);
+      uncheckedAny = true;
+    }
+  });
+  if (uncheckedAny) {
+    renderCategories();
+  } else {
+    markReportManuallyEdited();
+  }
+
+  reflowNumberedBlocksIfNeeded();
+  renderReportEditor();
+  showToast(`已移除 ${count} 項列點`);
+}
+
+function reflowReportEditorBlocks(width) {
+  const headerLines = String(state.reportHeaderText || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => (line.trim() === "" ? "" : wrapTextWithPrefix("", line, width)));
+  const nextHeader = headerLines.join("\n");
+
+  const nextBlocks = state.reportBlocks.map((block, idx) => {
+    const prefixWidth = getDisplayWidth(getBulletPrefix(idx));
+    const bodyMaxWidth = width > 0 ? Math.max(10, width - prefixWidth) : 0;
+    return {
+      ...block,
+      text: reflowBlockBody(block.text, bodyMaxWidth),
+    };
+  });
+
+  const changed =
+    nextHeader !== state.reportHeaderText ||
+    nextBlocks.some((b, i) => b.text !== state.reportBlocks[i].text);
+
+  return { changed, nextHeader, nextBlocks };
+}
+
+let activeFieldPopover = null;
+let fieldPopoverCloseTimer = null;
+
+function cancelFieldPopoverCloseTimer() {
+  if (fieldPopoverCloseTimer) {
+    clearTimeout(fieldPopoverCloseTimer);
+    fieldPopoverCloseTimer = null;
+  }
+}
+
+function scheduleFieldPopoverClose(delay = 220) {
+  cancelFieldPopoverCloseTimer();
+  fieldPopoverCloseTimer = setTimeout(() => {
+    closeFieldPopover();
+  }, delay);
+}
+
+function closeFieldPopover() {
+  cancelFieldPopoverCloseTimer();
+  if (activeFieldPopover && activeFieldPopover.el) {
+    activeFieldPopover.el.remove();
+  }
+  activeFieldPopover = null;
+}
+
+function findFieldRangesInBlockText(block) {
+  const ranges = [];
+  if (!block || !Array.isArray(block.fields) || block.fields.length === 0) return ranges;
+  const text = String(block.text || "");
+  let searchPos = 0;
+
+  block.fields.forEach((field) => {
+    const val = String(field.value || "");
+    if (!val) return;
+    const pattern = escapeRegExp(val).replace(/\s+/g, "\\s+");
+    const regex = new RegExp(pattern, "g");
+    regex.lastIndex = searchPos;
+    const match = regex.exec(text);
+    if (match) {
+      ranges.push({
+        fieldId: field.id,
+        start: match.index,
+        end: match.index + match[0].length,
+      });
+      searchPos = match.index + match[0].length;
+    }
+  });
+
+  return ranges;
+}
+
+function renderBlockBackdrop(backdropEl, block) {
+  if (!backdropEl) return;
+  backdropEl.innerHTML = "";
+  const text = String(block.text || "");
+  const ranges = findFieldRangesInBlockText(block);
+
+  if (ranges.length === 0) {
+    backdropEl.textContent = text + (text.endsWith("\n") ? " " : "");
+    return;
+  }
+
+  let cursor = 0;
+  ranges.forEach((r) => {
+    if (r.start > cursor) {
+      backdropEl.appendChild(document.createTextNode(text.slice(cursor, r.start)));
+    }
+    const span = document.createElement("span");
+    span.className = "inline-var-mark";
+    span.dataset.fieldId = r.fieldId;
+    span.textContent = text.slice(r.start, r.end);
+    backdropEl.appendChild(span);
+    cursor = r.end;
+  });
+
+  if (cursor < text.length) {
+    backdropEl.appendChild(document.createTextNode(text.slice(cursor)));
+  }
+  if (text.endsWith("\n")) {
+    backdropEl.appendChild(document.createTextNode(" "));
+  }
+}
+
+function renderFieldPopoverHighlight() {
+  if (!activeFieldPopover || !activeFieldPopover.el) return;
+  const items = activeFieldPopover.el.querySelectorAll(".field-popover-item");
+  items.forEach((el, idx) => {
+    const isKbActive = idx === activeFieldPopover.activeOptionIndex;
+    el.classList.toggle("is-kb-active", isKbActive);
+    if (isKbActive) {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function getAllReportFieldEntries() {
+  const entries = [];
+  state.reportBlocks.forEach((block, blockIdx) => {
+    const ranges = findFieldRangesInBlockText(block);
+    ranges.forEach((r) => {
+      entries.push({
+        blockIdx,
+        blockId: block.id,
+        fieldId: r.fieldId,
+        start: r.start,
+        end: r.end,
+      });
+    });
+  });
+  return entries;
+}
+
+function focusFieldAndOpenPopover(blockId, fieldId) {
+  if (!dom.reportEditor) return false;
+  const block = state.reportBlocks.find((b) => b.id === blockId);
+  if (!block) return false;
+  const ranges = findFieldRangesInBlockText(block);
+  const range = ranges.find((r) => r.fieldId === fieldId);
+  if (!range) return false;
+
+  const blockEl = dom.reportEditor.querySelector(`.report-block[data-block-id="${CSS.escape(blockId)}"]`);
+  if (!blockEl) return false;
+  const inputEl = blockEl.querySelector(".report-block-input");
+  const mark = blockEl.querySelector(`.inline-var-mark[data-field-id="${CSS.escape(fieldId)}"]`);
+  if (!inputEl || !mark) return false;
+
+  inputEl.focus();
+  inputEl.setSelectionRange(range.start, range.start);
+  blockEl.scrollIntoView({ block: "nearest" });
+
+  const rects = mark.getClientRects();
+  const rect = rects.length > 0 ? rects[0] : mark.getBoundingClientRect();
+  openFieldPopoverAtRect(blockId, fieldId, rect);
+  return true;
+}
+
+function jumpToAdjacentField(currentBlockId, currentCaret, direction = 1) {
+  const all = getAllReportFieldEntries();
+  if (all.length === 0) return false;
+
+  let target = null;
+
+  // 1. 若目前已有開啟中的變數選單，直接跳至下一個／上一個變數
+  if (activeFieldPopover) {
+    const curGlobalIdx = all.findIndex(
+      (e) => e.blockId === activeFieldPopover.blockId && e.fieldId === activeFieldPopover.fieldId
+    );
+    if (curGlobalIdx !== -1) {
+      const nextIdx = (curGlobalIdx + direction + all.length) % all.length;
+      target = all[nextIdx];
+    }
+  }
+
+  // 2. 若游標正停留在某個變數內，跳至下一個／上一個變數
+  if (!target && currentBlockId) {
+    const insideIdx = all.findIndex(
+      (e) => e.blockId === currentBlockId && currentCaret >= e.start && currentCaret <= e.end
+    );
+    if (insideIdx !== -1) {
+      const nextIdx = (insideIdx + direction + all.length) % all.length;
+      target = all[nextIdx];
+    }
+  }
+
+  // 3. 若目前列點本身含有變數（例如剛插入片語游標在句尾），優先跳至該列點內的變數
+  if (!target && currentBlockId) {
+    const inBlock = all.filter((e) => e.blockId === currentBlockId);
+    if (inBlock.length > 0) {
+      if (direction > 0) {
+        target = inBlock.find((e) => e.start > currentCaret) || inBlock[0];
+      } else {
+        target = [...inBlock].reverse().find((e) => e.end < currentCaret) || inBlock[inBlock.length - 1];
+      }
+    }
+  }
+
+  // 4. 否則跳至下一個／上一個含變數的列點
+  if (!target) {
+    const curBlockIdx = currentBlockId ? state.reportBlocks.findIndex((b) => b.id === currentBlockId) : -1;
+    if (direction > 0) {
+      target = all.find((e) => e.blockIdx > curBlockIdx) || all[0];
     } else {
-      item.appendChild(handle);
+      target = [...all].reverse().find((e) => e.blockIdx < curBlockIdx) || all[all.length - 1];
+    }
+  }
+
+  if (!target) return false;
+  return focusFieldAndOpenPopover(target.blockId, target.fieldId);
+}
+
+function setBlockFieldOption(blockId, fieldId, nextIndex, { restoreCaret = false, keepActiveOptionIndex = null } = {}) {
+  const blockIdx = state.reportBlocks.findIndex((b) => b.id === blockId);
+  if (blockIdx === -1) return;
+  const block = state.reportBlocks[blockIdx];
+  const field = (block.fields || []).find((f) => f.id === fieldId);
+  if (!field || !field.options.length) return;
+
+  const safeIdx = ((nextIndex % field.options.length) + field.options.length) % field.options.length;
+  const prevIndices = Array.isArray(field.selectedIndices) ? [...field.selectedIndices] : [field.selectedIndex || 0];
+  let nextIndices;
+
+  if (field.multi) {
+    if (prevIndices.includes(safeIdx)) {
+      if (prevIndices.length <= 1) {
+        return; // 至少保留一項
+      }
+      nextIndices = prevIndices.filter((i) => i !== safeIdx);
+    } else {
+      nextIndices = [...prevIndices, safeIdx].sort((a, b) => a - b);
+    }
+  } else {
+    nextIndices = [safeIdx];
+  }
+
+  const oldVal = field.value;
+  const newVal = formatFieldValues(field.options, nextIndices);
+  if (oldVal === newVal) {
+    if (!field.multi) {
+      closeFieldPopover();
+      if (restoreCaret) {
+        const ranges = findFieldRangesInBlockText(block);
+        const curRange = ranges.find((r) => r.fieldId === fieldId);
+        focusEditorTarget({ type: "block", blockId, caret: curRange ? curRange.end : block.text.length });
+      }
+    }
+    return;
+  }
+
+  pushUndoSnapshot("切換片語變數");
+  const prevRanges = findFieldRangesInBlockText(block);
+  const targetRange = prevRanges.find((r) => r.fieldId === fieldId);
+
+  field.selectedIndices = nextIndices;
+  field.selectedIndex = nextIndices[0];
+  field.value = newVal;
+
+  const maxWidth = getLineWrapWidth();
+  const prefixWidth = getDisplayWidth(getBulletPrefix(blockIdx));
+  const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
+
+  if (block.templateSegments && !block.textEditedManually) {
+    const resolved = renderTemplateSegments(block.templateSegments, block.fields);
+    block.text = wrapBodyLines(resolved, bodyMaxWidth);
+  } else if (targetRange) {
+    const updatedRaw = `${block.text.slice(0, targetRange.start)}${newVal}${block.text.slice(targetRange.end)}`;
+    block.text = reflowBlockBody(updatedRaw, bodyMaxWidth);
+  }
+
+  const nextRanges = findFieldRangesInBlockText(block);
+  const nextRange = nextRanges.find((r) => r.fieldId === fieldId);
+
+  if (field.multi) {
+    const prevPos =
+      activeFieldPopover && activeFieldPopover.el
+        ? { left: activeFieldPopover.el.style.left, top: activeFieldPopover.el.style.top }
+        : null;
+    renderReportEditor(
+      restoreCaret
+        ? { type: "block", blockId, caret: nextRange ? nextRange.start : 0 }
+        : null
+    );
+    const mark = dom.reportEditor
+      ? dom.reportEditor.querySelector(
+          `.report-block[data-block-id="${CSS.escape(blockId)}"] .inline-var-mark[data-field-id="${CSS.escape(fieldId)}"]`
+        )
+      : null;
+    const rect = mark ? mark.getClientRects()[0] || mark.getBoundingClientRect() : null;
+    if (rect) {
+      openFieldPopoverAtRect(blockId, fieldId, rect, keepActiveOptionIndex !== null ? keepActiveOptionIndex : safeIdx);
+      if (prevPos && activeFieldPopover && activeFieldPopover.el) {
+        activeFieldPopover.el.style.left = prevPos.left;
+        activeFieldPopover.el.style.top = prevPos.top;
+      }
+    }
+  } else {
+    closeFieldPopover();
+    renderReportEditor(
+      restoreCaret
+        ? { type: "block", blockId, caret: nextRange ? nextRange.end : block.text.length }
+        : null
+    );
+  }
+}
+
+function openFieldPopoverAtRect(blockId, fieldId, rect, initialActiveOptionIndex = null) {
+  cancelFieldPopoverCloseTimer();
+  if (activeFieldPopover && activeFieldPopover.blockId === blockId && activeFieldPopover.fieldId === fieldId) {
+    return;
+  }
+  closeFieldPopover();
+
+  const block = state.reportBlocks.find((b) => b.id === blockId);
+  if (!block) return;
+  const field = (block.fields || []).find((f) => f.id === fieldId);
+  if (!field || field.options.length === 0) return;
+
+  const selectedSet = new Set(
+    Array.isArray(field.selectedIndices) ? field.selectedIndices : [field.selectedIndex || 0]
+  );
+  const activeOptIdx =
+    typeof initialActiveOptionIndex === "number" &&
+    initialActiveOptionIndex >= 0 &&
+    initialActiveOptionIndex < field.options.length
+      ? initialActiveOptionIndex
+      : field.selectedIndex || 0;
+
+  const pop = document.createElement("div");
+  pop.className = "field-popover";
+  pop.setAttribute("role", "listbox");
+  if (field.multi) {
+    pop.setAttribute("aria-multiselectable", "true");
+    const hdr = document.createElement("div");
+    hdr.className = "field-popover-header";
+    hdr.textContent = "可複選（Space 勾選 · Enter 完成）";
+    pop.appendChild(hdr);
+  }
+
+  pop.addEventListener("mouseenter", () => {
+    cancelFieldPopoverCloseTimer();
+  });
+  pop.addEventListener("mouseleave", () => {
+    scheduleFieldPopoverClose(180);
+  });
+
+  field.options.forEach((opt, optIdx) => {
+    const isSelected = selectedSet.has(optIdx);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `field-popover-item${isSelected ? " is-selected" : ""}${optIdx === activeOptIdx ? " is-kb-active" : ""}`;
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", String(isSelected));
+
+    if (field.multi) {
+      const box = document.createElement("span");
+      box.className = "field-popover-box";
+      box.textContent = "✓";
+      box.setAttribute("aria-hidden", "true");
+      btn.appendChild(box);
     }
 
-    const textEl = document.createElement("span");
-    textEl.className = "report-bullet-text";
-    textEl.textContent = phrase.en;
-    item.appendChild(textEl);
+    const labelSpan = document.createElement("span");
+    labelSpan.textContent = opt;
+    btn.appendChild(labelSpan);
 
-    const removeBtn = document.createElement("button");
-    removeBtn.type = "button";
-    removeBtn.className = "report-bullet-remove";
-    removeBtn.textContent = "×";
-    removeBtn.title = "取消選取 (Delete)";
-    removeBtn.setAttribute("aria-label", `取消選取 ${phrase.en}`);
-    removeBtn.draggable = false;
-    removeBtn.addEventListener("mousedown", (e) => {
+    if (!field.multi && isSelected) {
+      const check = document.createElement("span");
+      check.className = "field-popover-check";
+      check.textContent = "✓";
+      btn.appendChild(check);
+    }
+
+    btn.addEventListener("mouseenter", () => {
+      if (activeFieldPopover) {
+        activeFieldPopover.activeOptionIndex = optIdx;
+        renderFieldPopoverHighlight();
+      }
+    });
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
     });
-    removeBtn.addEventListener("click", (e) => {
+    btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      uncheckFromBulletList(phrase.id, false);
+      setBlockFieldOption(blockId, fieldId, optIdx, { restoreCaret: false, keepActiveOptionIndex: optIdx });
     });
-    item.appendChild(removeBtn);
+    pop.appendChild(btn);
+  });
 
-    item.addEventListener("click", () => {
-      item.focus();
+  const footer = document.createElement("div");
+  footer.className = "field-popover-footer";
+  footer.textContent = field.multi ? "↑↓ 移動 · Space 勾選 · Tab 下一個" : "↑↓ 選擇 · Enter 套用 · Tab 下一個";
+  pop.appendChild(footer);
+
+  document.body.appendChild(pop);
+
+  const popRect = pop.getBoundingClientRect();
+  let left = rect.left;
+  if (left + popRect.width > window.innerWidth - 8) {
+    left = Math.max(8, window.innerWidth - popRect.width - 8);
+  }
+  let top = rect.bottom + 4;
+  if (top + popRect.height > window.innerHeight - 8) {
+    top = Math.max(8, rect.top - popRect.height - 4);
+  }
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+
+  activeFieldPopover = {
+    blockId,
+    fieldId,
+    el: pop,
+    activeOptionIndex: activeOptIdx,
+    optionCount: field.options.length,
+    multi: Boolean(field.multi),
+  };
+}
+
+function getHoveredFieldInBackdrop(backdropEl, clientX, clientY) {
+  if (!backdropEl) return null;
+  const marks = backdropEl.querySelectorAll(".inline-var-mark");
+  for (const mark of marks) {
+    const rects = mark.getClientRects();
+    for (const r of rects) {
+      if (
+        clientX >= r.left - 2 &&
+        clientX <= r.right + 2 &&
+        clientY >= r.top - 2 &&
+        clientY <= r.bottom + 2
+      ) {
+        return { fieldId: mark.dataset.fieldId, rect: r };
+      }
+    }
+  }
+  return null;
+}
+
+function openFieldPopoverForCaret(block, inputEl, backdropEl) {
+  if (!inputEl || !backdropEl) return;
+  if (inputEl.selectionStart !== inputEl.selectionEnd) {
+    closeFieldPopover();
+    return;
+  }
+  const caret = inputEl.selectionStart;
+  const ranges = findFieldRangesInBlockText(block);
+  const hit = ranges.find((r) => caret >= r.start && caret <= r.end);
+  if (!hit) {
+    if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
+      closeFieldPopover();
+    }
+    return;
+  }
+  const mark = backdropEl.querySelector(`.inline-var-mark[data-field-id="${CSS.escape(hit.fieldId)}"]`);
+  if (!mark) return;
+  const rects = mark.getClientRects();
+  const rect = rects.length > 0 ? rects[0] : mark.getBoundingClientRect();
+  openFieldPopoverAtRect(block.id, hit.fieldId, rect);
+}
+
+function focusEditorTarget(target) {
+  if (!dom.reportEditor || !target) return;
+  if (target.type === "header") {
+    const headerInput = dom.reportEditor.querySelector(".report-header-input");
+    if (headerInput) {
+      headerInput.focus();
+      const pos = typeof target.caret === "number" ? target.caret : headerInput.value.length;
+      headerInput.setSelectionRange(pos, pos);
+    }
+    return;
+  }
+  if (target.type === "block") {
+    const blockInput = dom.reportEditor.querySelector(
+      `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-block-input`
+    );
+    if (blockInput) {
+      blockInput.focus();
+      const pos = typeof target.caret === "number" ? Math.min(target.caret, blockInput.value.length) : blockInput.value.length;
+      blockInput.setSelectionRange(pos, pos);
+    }
+    return;
+  }
+  if (target.type === "handle") {
+    const handleEl = dom.reportEditor.querySelector(
+      `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-block-handle`
+    );
+    if (handleEl) {
+      handleEl.focus();
+    }
+    return;
+  }
+  if (target.type === "field") {
+    const fieldEl = dom.reportEditor.querySelector(
+      `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-field-chip[data-field-id="${CSS.escape(target.fieldId)}"]`
+    );
+    if (fieldEl) {
+      fieldEl.focus();
+    }
+  }
+}
+
+function renderReportEditor(focusTarget = null) {
+  if (!dom.reportEditor) return;
+  closeReportAutocomplete();
+  closeFieldPopover();
+  dom.reportEditor.innerHTML = "";
+
+  // 1. 頂部標頭區（Projection / View & Comparison）
+  const headerWrap = document.createElement("div");
+  headerWrap.className = "report-header-block";
+
+  const headerInput = document.createElement("textarea");
+  headerInput.className = "report-header-input";
+  headerInput.rows = 1;
+  headerInput.spellcheck = false;
+  headerInput.value = state.reportHeaderText;
+  headerInput.placeholder = "Chest PA view:";
+  headerInput.setAttribute("aria-label", "報告標頭（投照方式與前期比較）");
+
+  headerInput.addEventListener("focus", () => {
+    clearBlockSelection();
+  });
+
+  headerInput.addEventListener("input", () => {
+    state.reportHeaderText = headerInput.value;
+    autoResizeTextarea(headerInput);
+    markReportManuallyEdited();
+    scheduleLiveReportSync(false);
+  });
+
+  headerInput.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (jumpToAdjacentField(null, 0, e.shiftKey ? -1 : 1)) {
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === "ArrowDown" && !e.shiftKey && !e.altKey) {
+      const afterCaret = headerInput.value.slice(headerInput.selectionEnd);
+      if (!afterCaret.includes("\n") && state.reportBlocks.length > 0) {
+        e.preventDefault();
+        focusEditorTarget({ type: "block", blockId: state.reportBlocks[0].id, caret: 0 });
+      }
+    }
+  });
+
+  headerWrap.appendChild(headerInput);
+  dom.reportEditor.appendChild(headerWrap);
+
+  // 2. 可拖曳與直接編輯的列點區塊（Notion 風格）
+  const blocksList = document.createElement("div");
+  blocksList.className = "report-blocks-list";
+
+  state.reportBlocks.forEach((block, idx) => {
+    const blockEl = document.createElement("div");
+    blockEl.className = `report-block${state.selectedBlockIds.has(block.id) ? " is-selected" : ""}`;
+    blockEl.dataset.blockId = block.id;
+    blockEl.draggable = false;
+
+    const handle = document.createElement("span");
+    handle.className = "report-block-handle";
+    handle.textContent = "⋮⋮";
+    handle.tabIndex = 0;
+    handle.title = "點選（Ctrl / Shift 可多選），拖曳或 Alt+↑↓ 移動，Delete 刪除";
+    handle.setAttribute("role", "button");
+    handle.setAttribute("aria-label", `選取、拖曳或移除第 ${idx + 1} 項`);
+
+    handle.addEventListener("mousedown", () => {
+      blockEl.draggable = true;
     });
+    handle.addEventListener("mouseup", () => {
+      blockEl.draggable = false;
+    });
+    handle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handle.focus();
+      selectBlockByClick(block.id, e);
+    });
+    handle.addEventListener("keydown", (e) => {
+      const curIdx = state.reportBlocks.findIndex((b) => b.id === block.id);
+      if (curIdx === -1) return;
 
-    item.addEventListener("keydown", (e) => {
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
-        uncheckFromBulletList(phrase.id, true);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        const prev = item.previousElementSibling;
-        if (prev && prev.classList.contains("report-bullet-item")) {
-          prev.focus();
+        if (state.selectedBlockIds.size > 0 && state.selectedBlockIds.has(block.id)) {
+          deleteSelectedBlocks();
+        } else {
+          removeReportBlock(block.id, true);
         }
-      } else if (e.key === "ArrowDown") {
+        return;
+      }
+      if (e.key === "Escape") {
         e.preventDefault();
-        const next = item.nextElementSibling;
-        if (next && next.classList.contains("report-bullet-item")) {
-          next.focus();
+        clearBlockSelection();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        state.reportBlocks.forEach((b) => state.selectedBlockIds.add(b.id));
+        state.lastSelectedBlockId = block.id;
+        updateBlockSelectionUI();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!state.selectedBlockIds.has(block.id)) {
+          state.selectedBlockIds.clear();
+          state.selectedBlockIds.add(block.id);
+          state.lastSelectedBlockId = block.id;
+        }
+        moveSelectedBlocksByStep(-1, block.id);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!state.selectedBlockIds.has(block.id)) {
+          state.selectedBlockIds.clear();
+          state.selectedBlockIds.add(block.id);
+          state.lastSelectedBlockId = block.id;
+        }
+        moveSelectedBlocksByStep(1, block.id);
+        return;
+      }
+      if (e.key === "ArrowUp" && curIdx > 0) {
+        e.preventDefault();
+        const prevBlock = state.reportBlocks[curIdx - 1];
+        if (e.shiftKey) {
+          state.selectedBlockIds.add(block.id);
+          state.selectedBlockIds.add(prevBlock.id);
+          state.lastSelectedBlockId = prevBlock.id;
+          updateBlockSelectionUI();
+        }
+        focusEditorTarget({ type: "handle", blockId: prevBlock.id });
+        return;
+      }
+      if (e.key === "ArrowDown" && curIdx < state.reportBlocks.length - 1) {
+        e.preventDefault();
+        const nextBlock = state.reportBlocks[curIdx + 1];
+        if (e.shiftKey) {
+          state.selectedBlockIds.add(block.id);
+          state.selectedBlockIds.add(nextBlock.id);
+          state.lastSelectedBlockId = nextBlock.id;
+          updateBlockSelectionUI();
+        }
+        focusEditorTarget({ type: "handle", blockId: nextBlock.id });
+      }
+    });
+
+    const blockRow = document.createElement("div");
+    blockRow.className = "report-block-row";
+
+    blockRow.appendChild(handle);
+
+    const prefixText = getBulletPrefix(idx);
+    if (prefixText) {
+      const prefixEl = document.createElement("span");
+      prefixEl.className = "report-block-prefix";
+      prefixEl.textContent = prefixText;
+      prefixEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handle.focus();
+        selectBlockByClick(block.id, e);
+      });
+      blockRow.appendChild(prefixEl);
+    }
+
+    const inputWrap = document.createElement("div");
+    inputWrap.className = "report-block-input-wrap";
+
+    const hasFields = Array.isArray(block.fields) && block.fields.length > 0;
+    let backdropEl = null;
+    if (hasFields) {
+      backdropEl = document.createElement("div");
+      backdropEl.className = "report-block-backdrop";
+      backdropEl.setAttribute("aria-hidden", "true");
+      renderBlockBackdrop(backdropEl, block);
+      inputWrap.appendChild(backdropEl);
+    }
+
+    const input = document.createElement("textarea");
+    input.className = "report-block-input";
+    input.rows = 1;
+    input.spellcheck = false;
+    input.value = block.text;
+    input.placeholder =
+      idx === 0 && state.reportBlocks.length === 1
+        ? "輸入報告發現（輸入關鍵字可觸發候選片語）..."
+        : "輸入發現項目...";
+    input.setAttribute("aria-label", `報告第 ${idx + 1} 項`);
+
+    input.addEventListener("focus", () => {
+      clearBlockSelection();
+    });
+
+    input.addEventListener("input", () => {
+      block.text = input.value;
+      block.textEditedManually = true;
+      autoResizeTextarea(input);
+      if (backdropEl) {
+        renderBlockBackdrop(backdropEl, block);
+      }
+      closeFieldPopover();
+      markReportManuallyEdited();
+      updateReportAutocomplete(block.id, input);
+      scheduleLiveReportSync(false);
+    });
+
+    input.addEventListener("click", () => {
+      closeReportAutocomplete();
+      if (backdropEl) {
+        openFieldPopoverForCaret(block, input, backdropEl);
+      }
+    });
+
+    input.addEventListener("keyup", (e) => {
+      if (backdropEl && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+        openFieldPopoverForCaret(block, input, backdropEl);
+      }
+    });
+
+    if (backdropEl) {
+      input.addEventListener("mousemove", (e) => {
+        if (state.draggingBlockIds.length > 0 || e.buttons !== 0) return;
+        const hovered = getHoveredFieldInBackdrop(backdropEl, e.clientX, e.clientY);
+        if (hovered) {
+          input.classList.add("is-hovering-var");
+          openFieldPopoverAtRect(block.id, hovered.fieldId, hovered.rect);
+        } else {
+          input.classList.remove("is-hovering-var");
+          if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
+            scheduleFieldPopoverClose(180);
+          }
+        }
+      });
+
+      input.addEventListener("mouseleave", () => {
+        input.classList.remove("is-hovering-var");
+        if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
+          scheduleFieldPopoverClose(200);
+        }
+      });
+    }
+
+    input.addEventListener("blur", () => {
+      closeReportAutocomplete();
+      if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
+        scheduleFieldPopoverClose(160);
+      }
+    });
+
+    input.addEventListener("paste", (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (!pasted || !pasted.includes("\n")) return;
+      const lines = pasted
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const looksLikeBullets = lines.length > 1 && lines.some((l) => /^(?:[-•*]\s+|\d+\.\s+)/.test(l));
+      if (!looksLikeBullets) return;
+
+      e.preventDefault();
+      pushUndoSnapshot("貼上多筆列點");
+      const cleaned = lines.map((l) => l.replace(/^(?:[-•*]\s+|\d+\.\s+)/, "").trim()).filter(Boolean);
+      if (cleaned.length === 0) return;
+
+      const curIdx = state.reportBlocks.findIndex((b) => b.id === block.id);
+      if (curIdx === -1) return;
+
+      const maxWidth = getLineWrapWidth();
+      const firstPrefixWidth = getDisplayWidth(getBulletPrefix(curIdx));
+      const before = input.value.slice(0, input.selectionStart);
+      const after = input.value.slice(input.selectionEnd);
+      block.text = wrapBodyLines(
+        `${before}${cleaned[0]}`,
+        maxWidth > 0 ? Math.max(10, maxWidth - firstPrefixWidth) : 0
+      );
+
+      const newBlocks = cleaned.slice(1).map((lineText, offset) => {
+        const nextPrefixWidth = getDisplayWidth(getBulletPrefix(curIdx + 1 + offset));
+        const suffix = offset === cleaned.length - 2 ? after : "";
+        const nb = createEmptyReportBlock();
+        nb.text = wrapBodyLines(
+          `${lineText}${suffix}`,
+          maxWidth > 0 ? Math.max(10, maxWidth - nextPrefixWidth) : 0
+        );
+        return nb;
+      });
+      state.reportBlocks.splice(curIdx + 1, 0, ...newBlocks);
+      markReportManuallyEdited();
+      const lastInserted = newBlocks[newBlocks.length - 1] || block;
+      renderReportEditor({ type: "block", blockId: lastInserted.id, caret: lastInserted.text.length });
+    });
+
+    input.addEventListener("keydown", (e) => {
+      // 1. 候選片語選單開啟時優先由選單處理鍵盤操作
+      if (dom.reportAutocomplete && !dom.reportAutocomplete.hidden && state.reportAc.items.length > 0) {
+        const count = state.reportAc.items.length;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          state.reportAc.activeIndex = (state.reportAc.activeIndex + 1) % count;
+          renderReportAutocompleteHighlight();
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          state.reportAc.activeIndex = (state.reportAc.activeIndex - 1 + count) % count;
+          renderReportAutocompleteHighlight();
+          return;
+        }
+        if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          applyReportAutocompleteItem(state.reportAc.activeIndex);
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeReportAutocomplete();
+          return;
+        }
+      }
+
+      // 1.5 變數選單開啟時：↑↓ 選擇、Enter 套用 / 完成、Space 複選勾選、Tab 跳下一個變數
+      if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
+        const optCount = activeFieldPopover.optionCount || 0;
+        if (e.key === "ArrowDown" && optCount > 0 && !e.altKey) {
+          e.preventDefault();
+          activeFieldPopover.activeOptionIndex = (activeFieldPopover.activeOptionIndex + 1) % optCount;
+          renderFieldPopoverHighlight();
+          return;
+        }
+        if (e.key === "ArrowUp" && optCount > 0 && !e.altKey) {
+          e.preventDefault();
+          activeFieldPopover.activeOptionIndex = (activeFieldPopover.activeOptionIndex - 1 + optCount) % optCount;
+          renderFieldPopoverHighlight();
+          return;
+        }
+        if (e.key === " " && activeFieldPopover.multi && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          setBlockFieldOption(activeFieldPopover.blockId, activeFieldPopover.fieldId, activeFieldPopover.activeOptionIndex, {
+            restoreCaret: true,
+            keepActiveOptionIndex: activeFieldPopover.activeOptionIndex,
+          });
+          return;
+        }
+        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          if (activeFieldPopover.multi) {
+            closeFieldPopover();
+          } else {
+            setBlockFieldOption(activeFieldPopover.blockId, activeFieldPopover.fieldId, activeFieldPopover.activeOptionIndex, {
+              restoreCaret: true,
+            });
+          }
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeFieldPopover();
+          return;
+        }
+      }
+
+      // 1.8 Tab / Shift+Tab 跳至下一個或上一個變數
+      if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (jumpToAdjacentField(block.id, input.selectionStart, e.shiftKey ? -1 : 1)) {
+          e.preventDefault();
+          return;
+        }
+      }
+
+      const curIdx = state.reportBlocks.findIndex((b) => b.id === block.id);
+      if (curIdx === -1) return;
+
+      // 2. Alt+↑ / Alt+↓ 快速上下移動列點順序
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        if (curIdx > 0) {
+          moveReportBlock(curIdx, curIdx - 1, input.selectionStart);
+        }
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        if (curIdx < state.reportBlocks.length - 1) {
+          moveReportBlock(curIdx, curIdx + 1, input.selectionStart);
+        }
+        return;
+      }
+
+      // 3. Enter 分割或新增下一個列點（Shift+Enter 保留區塊內換行）
+      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        const before = input.value.slice(0, start);
+        const after = input.value.slice(end);
+        pushUndoSnapshot("新增報告列點");
+        block.text = before;
+        const nextBlock = createEmptyReportBlock();
+        nextBlock.text = after.replace(/^\n/, "");
+        state.reportBlocks.splice(curIdx + 1, 0, nextBlock);
+        markReportManuallyEdited();
+        renderReportEditor({ type: "block", blockId: nextBlock.id, caret: 0 });
+        return;
+      }
+
+      // 4. Backspace 於開頭：空白區塊直接刪除，非空白區塊與上一區塊合併
+      if (e.key === "Backspace" && input.selectionStart === 0 && input.selectionEnd === 0) {
+        if (block.text.length === 0) {
+          e.preventDefault();
+          removeReportBlock(block.id, true);
+          return;
+        }
+        if (curIdx > 0) {
+          e.preventDefault();
+          pushUndoSnapshot("合併報告列點");
+          const prevBlock = state.reportBlocks[curIdx - 1];
+          const prevLen = prevBlock.text.length;
+          const joiner = prevBlock.text && !prevBlock.text.endsWith(" ") && !block.text.startsWith(" ") ? " " : "";
+          prevBlock.text = `${prevBlock.text}${joiner}${block.text}`;
+          const removed = state.reportBlocks.splice(curIdx, 1)[0];
+          if (removed.phraseId && state.checkedIds.has(removed.phraseId)) {
+            removeCheckedId(removed.phraseId);
+            renderCategories();
+          }
+          markReportManuallyEdited();
+          renderReportEditor({ type: "block", blockId: prevBlock.id, caret: prevLen + joiner.length });
+          return;
+        }
+      }
+
+      // 5. ArrowUp / ArrowDown 跨區塊移動游標
+      if (e.key === "ArrowUp" && !e.shiftKey && !e.altKey) {
+        const beforeCaret = input.value.slice(0, input.selectionStart);
+        if (!beforeCaret.includes("\n")) {
+          e.preventDefault();
+          if (curIdx > 0) {
+            const prevBlock = state.reportBlocks[curIdx - 1];
+            focusEditorTarget({ type: "block", blockId: prevBlock.id, caret: prevBlock.text.length });
+          } else {
+            focusEditorTarget({ type: "header" });
+          }
+        }
+        return;
+      }
+      if (e.key === "ArrowDown" && !e.shiftKey && !e.altKey) {
+        const afterCaret = input.value.slice(input.selectionEnd);
+        if (!afterCaret.includes("\n") && curIdx < state.reportBlocks.length - 1) {
+          e.preventDefault();
+          const nextBlock = state.reportBlocks[curIdx + 1];
+          focusEditorTarget({ type: "block", blockId: nextBlock.id, caret: 0 });
         }
       }
     });
 
-    item.addEventListener("dragstart", (e) => {
-      state.draggingBulletId = phrase.id;
-      item.classList.add("is-dragging");
+    inputWrap.appendChild(input);
+    blockRow.appendChild(inputWrap);
+    blockEl.appendChild(blockRow);
+
+    // 拖曳排序事件（支援單選與多選群組拖曳）
+    blockEl.addEventListener("dragstart", (e) => {
+      if (!blockEl.draggable) {
+        e.preventDefault();
+        return;
+      }
+      if (state.selectedBlockIds.has(block.id) && state.selectedBlockIds.size > 1) {
+        state.draggingBlockIds = state.reportBlocks
+          .filter((b) => state.selectedBlockIds.has(b.id))
+          .map((b) => b.id);
+      } else {
+        clearBlockSelection();
+        state.draggingBlockIds = [block.id];
+      }
+      state.draggingBlockIds.forEach((id) => {
+        const el = dom.reportEditor.querySelector(`.report-block[data-block-id="${CSS.escape(id)}"]`);
+        if (el) el.classList.add("is-dragging");
+      });
+      closeReportAutocomplete();
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", phrase.id);
+        e.dataTransfer.setData("text/plain", state.draggingBlockIds.join(","));
       }
     });
 
-    item.addEventListener("dragover", (e) => {
-      if (!state.draggingBulletId || state.draggingBulletId === phrase.id) return;
+    blockEl.addEventListener("dragover", (e) => {
+      if (state.draggingBlockIds.length === 0 || state.draggingBlockIds.includes(block.id)) return;
       e.preventDefault();
       if (e.dataTransfer) {
         e.dataTransfer.dropEffect = "move";
       }
-      clearBulletDropIndicators();
-      const rect = item.getBoundingClientRect();
+      clearBlockDropIndicators();
+      const rect = blockEl.getBoundingClientRect();
       const isAfter = e.clientY > rect.top + rect.height / 2;
-      item.classList.add(isAfter ? "drop-after" : "drop-before");
+      blockEl.classList.add(isAfter ? "drop-after" : "drop-before");
     });
 
-    item.addEventListener("dragleave", (e) => {
-      if (!item.contains(e.relatedTarget)) {
-        item.classList.remove("drop-before", "drop-after");
+    blockEl.addEventListener("dragleave", (e) => {
+      if (!blockEl.contains(e.relatedTarget)) {
+        blockEl.classList.remove("drop-before", "drop-after");
       }
     });
 
-    item.addEventListener("drop", (e) => {
+    blockEl.addEventListener("drop", (e) => {
       e.preventDefault();
-      const draggedId = state.draggingBulletId || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
-      if (!draggedId || draggedId === phrase.id) {
-        clearBulletDropIndicators();
+      const draggedIds =
+        state.draggingBlockIds.length > 0
+          ? [...state.draggingBlockIds]
+          : (e.dataTransfer ? e.dataTransfer.getData("text/plain").split(",").filter(Boolean) : []);
+      if (draggedIds.length === 0 || draggedIds.includes(block.id)) {
+        clearBlockDropIndicators();
         return;
       }
 
-      const fromIdx = state.selectedOrder.indexOf(draggedId);
-      const targetIdx = state.selectedOrder.indexOf(phrase.id);
-      if (fromIdx === -1 || targetIdx === -1) {
-        clearBulletDropIndicators();
+      const draggedSet = new Set(draggedIds);
+      const movedBlocks = state.reportBlocks.filter((b) => draggedSet.has(b.id));
+      if (movedBlocks.length === 0) {
+        clearBlockDropIndicators();
         return;
       }
 
-      const rect = item.getBoundingClientRect();
+      const remaining = state.reportBlocks.filter((b) => !draggedSet.has(b.id));
+      const targetIdx = remaining.findIndex((b) => b.id === block.id);
+      if (targetIdx === -1) {
+        clearBlockDropIndicators();
+        return;
+      }
+
+      const rect = blockEl.getBoundingClientRect();
       const isAfter = e.clientY > rect.top + rect.height / 2;
+      const insertAt = isAfter ? targetIdx + 1 : targetIdx;
 
-      const nextOrder = [...state.selectedOrder];
-      nextOrder.splice(fromIdx, 1);
-      const adjustedTargetIdx = nextOrder.indexOf(phrase.id);
-      const insertAt = isAfter ? adjustedTargetIdx + 1 : adjustedTargetIdx;
-      nextOrder.splice(insertAt, 0, draggedId);
+      const nextBlocks = [...remaining];
+      nextBlocks.splice(insertAt, 0, ...movedBlocks);
 
-      const orderChanged = nextOrder.some((id, idx) => id !== state.selectedOrder[idx]);
+      const orderChanged = nextBlocks.some((b, i) => b.id !== state.reportBlocks[i].id);
       if (orderChanged) {
-        pushUndoSnapshot("調整列點順序");
-        state.selectedOrder = nextOrder;
-        updateReportOutput();
+        pushUndoSnapshot(movedBlocks.length > 1 ? `移動 ${movedBlocks.length} 項列點` : "調整列點順序");
+        state.reportBlocks = nextBlocks;
+        syncSelectedOrderFromBlocks();
+        reflowNumberedBlocksIfNeeded();
+        renderReportEditor();
       }
 
-      state.draggingBulletId = null;
-      clearBulletDropIndicators();
+      state.draggingBlockIds = [];
+      clearBlockDropIndicators();
     });
 
-    item.addEventListener("dragend", () => {
-      state.draggingBulletId = null;
-      item.classList.remove("is-dragging");
-      clearBulletDropIndicators();
+    blockEl.addEventListener("dragend", () => {
+      state.draggingBlockIds = [];
+      blockEl.draggable = false;
+      if (dom.reportEditor) {
+        dom.reportEditor.querySelectorAll(".report-block.is-dragging").forEach((el) => {
+          el.classList.remove("is-dragging");
+        });
+      }
+      clearBlockDropIndicators();
     });
 
-    dom.reportBulletList.appendChild(item);
+    blocksList.appendChild(blockEl);
   });
+
+  dom.reportEditor.appendChild(blocksList);
+
+  // 自動調整所有 textarea 高度
+  autoResizeTextarea(headerInput);
+  blocksList.querySelectorAll(".report-block-input").forEach((ta) => autoResizeTextarea(ta));
+  updateBlockSelectionUI();
+  scheduleLiveReportSync(false);
+
+  if (focusTarget) {
+    requestAnimationFrame(() => focusEditorTarget(focusTarget));
+  }
 }
 
-function updateReportOutput() {
-  renderReportBulletList();
-  const generated = buildReportText();
-  dom.reportOutput.value = generated;
+function updateReportOutput(preserveExistingFields = true) {
+  state.reportHeaderText = buildReportHeaderText();
+  state.reportBlocks = buildReportBlocksFromSelection(preserveExistingFields);
+  state.selectedBlockIds.clear();
+  state.lastSelectedBlockId = null;
   state.isManuallyEdited = false;
   dom.manualEditBanner.hidden = true;
-  closeReportAutocomplete();
+  renderReportEditor();
 }
 
 // 報告區手動輸入候選片語 (Autocomplete)
@@ -1570,86 +3668,19 @@ function closeReportAutocomplete() {
   dom.reportAutocomplete.innerHTML = "";
   state.reportAc.items = [];
   state.reportAc.activeIndex = 0;
+  state.reportAc.blockId = null;
+  state.reportAc.inputEl = null;
 }
 
-function getTextareaCaretTop(textarea, position) {
-  const mirror = document.createElement("div");
-  const style = window.getComputedStyle(textarea);
-  const props = [
-    "boxSizing",
-    "width",
-    "fontFamily",
-    "fontSize",
-    "fontWeight",
-    "fontStyle",
-    "letterSpacing",
-    "lineHeight",
-    "textTransform",
-    "paddingTop",
-    "paddingRight",
-    "paddingBottom",
-    "paddingLeft",
-    "borderTopWidth",
-    "borderRightWidth",
-    "borderBottomWidth",
-    "borderLeftWidth",
-    "tabSize",
-  ];
-  mirror.style.position = "absolute";
-  mirror.style.visibility = "hidden";
-  mirror.style.pointerEvents = "none";
-  mirror.style.top = "0";
-  mirror.style.left = "-9999px";
-  mirror.style.whiteSpace = "pre-wrap";
-  mirror.style.wordWrap = "break-word";
-  mirror.style.overflow = "hidden";
-  props.forEach((p) => {
-    mirror.style[p] = style[p];
-  });
-
-  const beforeText = textarea.value.slice(0, position);
-  mirror.textContent = beforeText;
-  const marker = document.createElement("span");
-  marker.textContent = "\u200b";
-  mirror.appendChild(marker);
-  document.body.appendChild(mirror);
-
-  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5 || 22;
-  const caretBottom = marker.offsetTop + lineHeight - textarea.scrollTop;
-  document.body.removeChild(mirror);
-  return { caretBottom, lineHeight };
-}
-
-function getReportAutocompleteContext() {
-  const ta = dom.reportOutput;
-  if (!ta) return null;
-  if (ta.selectionStart !== ta.selectionEnd) return null;
-
-  const caret = ta.selectionStart;
-  const value = ta.value;
-  const lineStart = value.lastIndexOf("\n", caret - 1) + 1;
-  const nextNewline = value.indexOf("\n", caret);
-  const lineEnd = nextNewline === -1 ? value.length : nextNewline;
-
-  // 若游標後方同列仍有非空白文字，避免編輯句中時干擾
-  if (value.slice(caret, lineEnd).trim().length > 0) return null;
-
-  const lineBeforeCaret = value.slice(lineStart, caret);
-  // 擷取行首既有的條列前綴（例如 "- ", "• ", "* ", "1. "）
-  const prefixMatch = lineBeforeCaret.match(/^(\s*(?:[-•*]\s+|\d+\.\s+)?)/);
-  const prefix = prefixMatch ? prefixMatch[1] : "";
-  const rawQuery = lineBeforeCaret.slice(prefix.length);
-  const trimmed = rawQuery.trim();
+function getBlockAutocompleteQuery(inputEl) {
+  if (!inputEl) return null;
+  if (inputEl.selectionStart !== inputEl.selectionEnd) return null;
+  const caret = inputEl.selectionStart;
+  const value = inputEl.value;
+  if (value.slice(caret).trim().length > 0) return null;
+  const trimmed = value.trim();
   if (trimmed.length < 2) return null;
-
-  const lineIndex = value.slice(0, lineStart).split("\n").length - 1;
-  return {
-    query: trimmed,
-    lineStart,
-    replaceEnd: caret,
-    prefix,
-    lineIndex,
-  };
+  return trimmed;
 }
 
 function findReportAutocompleteCandidates(query) {
@@ -1661,11 +3692,12 @@ function findReportAutocompleteCandidates(query) {
   const matches = [];
   state.categories.forEach((cat) => {
     cat.phrases.forEach((phrase) => {
-      if (!matchesSearchTokens(phrase.en, cat.title, tokens)) return;
+      if (!matchesSearchTokens(phrase, cat.title, tokens)) return;
       // 若已完整輸入該片語，不再重複提示
       if (phrase.en.toLowerCase() === lowerQuery) return;
       const lowerPhrase = phrase.en.toLowerCase();
-      const startsWith = lowerPhrase.startsWith(firstTok) ? 0 : 1;
+      const lowerTitle = String(phrase.title || "").toLowerCase();
+      const startsWith = lowerTitle.startsWith(firstTok) || lowerPhrase.startsWith(firstTok) ? 0 : 1;
       const isChecked = state.checkedIds.has(phrase.id) ? 1 : 0;
       matches.push({
         categoryId: cat.id,
@@ -1694,32 +3726,30 @@ function renderReportAutocompleteHighlight() {
   });
 }
 
-function updateReportAutocomplete() {
-  if (!dom.reportAutocomplete || document.activeElement !== dom.reportOutput) {
+function updateReportAutocomplete(blockId, inputEl) {
+  if (!dom.reportAutocomplete || !inputEl || document.activeElement !== inputEl) {
     closeReportAutocomplete();
     return;
   }
 
-  const ctx = getReportAutocompleteContext();
-  if (!ctx) {
+  const query = getBlockAutocompleteQuery(inputEl);
+  if (!query) {
     closeReportAutocomplete();
     return;
   }
 
-  const candidates = findReportAutocompleteCandidates(ctx.query);
+  const candidates = findReportAutocompleteCandidates(query);
   if (candidates.length === 0) {
     closeReportAutocomplete();
     return;
   }
 
-  const tokens = getSearchTokens(ctx.query);
+  const tokens = getSearchTokens(query);
   state.reportAc = {
     items: candidates,
     activeIndex: 0,
-    lineStart: ctx.lineStart,
-    replaceEnd: ctx.replaceEnd,
-    prefix: ctx.prefix,
-    lineIndex: ctx.lineIndex,
+    blockId,
+    inputEl,
   };
 
   dom.reportAutocomplete.innerHTML = "";
@@ -1740,7 +3770,19 @@ function updateReportAutocomplete() {
 
     const textEl = document.createElement("span");
     textEl.className = "report-ac-text";
-    appendHighlightedText(textEl, item.phrase.en, tokens);
+    const acTitle = String(item.phrase.title || "").trim();
+    if (acTitle) {
+      const acTitleEl = document.createElement("span");
+      acTitleEl.className = "report-ac-title";
+      appendHighlightedText(acTitleEl, acTitle, tokens);
+      const acSentenceEl = document.createElement("span");
+      acSentenceEl.className = "report-ac-sentence";
+      appendHighlightedText(acSentenceEl, item.phrase.en, tokens);
+      textEl.appendChild(acTitleEl);
+      textEl.appendChild(acSentenceEl);
+    } else {
+      appendHighlightedText(textEl, item.phrase.en, tokens);
+    }
 
     const meta = document.createElement("span");
     meta.className = "report-ac-meta";
@@ -1781,51 +3823,39 @@ function updateReportAutocomplete() {
   dom.reportAutocomplete.appendChild(footer);
   dom.reportAutocomplete.hidden = false;
 
-  // 依游標垂直位置定位候選清單
-  const { caretBottom } = getTextareaCaretTop(dom.reportOutput, ctx.replaceEnd);
-  const taHeight = dom.reportOutput.offsetHeight;
-  const clampedTop = Math.max(28, Math.min(caretBottom + 4, taHeight + 4));
+  // 依目前編輯區塊的垂直位置定位候選清單
+  const editorRect = dom.reportEditor.getBoundingClientRect();
+  const inputRect = inputEl.getBoundingClientRect();
+  const topOffset = inputRect.bottom - editorRect.top + 6;
+  const clampedTop = Math.max(28, Math.min(topOffset, dom.reportEditor.offsetHeight + 4));
   dom.reportAutocomplete.style.top = `${clampedTop}px`;
-}
-
-function resolveBulletPrefixForInsert(existingPrefix, lineStart) {
-  if (existingPrefix && existingPrefix.trim().length > 0) {
-    return existingPrefix;
-  }
-  // 若所在列位於標頭之後（前面已有空行），自動補上目前設定的條列符號
-  const beforeLines = dom.reportOutput.value.slice(0, lineStart).split("\n");
-  const hasBlankSeparator = beforeLines.some((l) => l.trim() === "");
-  if (!hasBlankSeparator && beforeLines.length <= 2) {
-    return existingPrefix || "";
-  }
-  const bulletStyle = dom.bulletStyleSelect ? dom.bulletStyleSelect.value : "- ";
-  if (bulletStyle === "number") {
-    const numberedAbove = beforeLines.filter((l) => /^\s*\d+\.\s+/.test(l)).length;
-    return `${numberedAbove + 1}. `;
-  }
-  return bulletStyle;
 }
 
 function applyReportAutocompleteItem(index) {
   const item = state.reportAc.items[index];
   if (!item) return;
 
-  const ta = dom.reportOutput;
-  const { lineStart, replaceEnd, prefix } = state.reportAc;
-  const finalPrefix = resolveBulletPrefixForInsert(prefix, lineStart);
-  const insertion = `${finalPrefix}${item.phrase.en}`;
+  const { blockId, inputEl } = state.reportAc;
+  const idx = state.reportBlocks.findIndex((b) => b.id === blockId);
+  if (idx === -1) {
+    closeReportAutocomplete();
+    return;
+  }
 
-  const before = ta.value.slice(0, lineStart);
-  const after = ta.value.slice(replaceEnd);
-  ta.value = `${before}${insertion}${after}`;
+  const maxWidth = getLineWrapWidth();
+  const prefixWidth = getDisplayWidth(getBulletPrefix(idx));
+  const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
+  const parsed = parsePhraseTemplate(item.phrase.en);
+  const wrappedBody = wrapBodyLines(parsed.resolvedText, bodyMaxWidth);
 
-  const nextCaret = before.length + insertion.length;
-  ta.focus();
-  ta.setSelectionRange(nextCaret, nextCaret);
+  state.reportBlocks[idx].text = wrappedBody;
+  state.reportBlocks[idx].textEditedManually = false;
+  state.reportBlocks[idx].templateSegments = parsed.templateSegments;
+  state.reportBlocks[idx].fields = parsed.fields;
 
-  state.isManuallyEdited = true;
-  dom.manualEditBanner.hidden = false;
+  markReportManuallyEdited();
   closeReportAutocomplete();
+  renderReportEditor({ type: "block", blockId, caret: wrappedBody.length });
 }
 
 async function writeTextToClipboard(text) {
@@ -1834,13 +3864,16 @@ async function writeTextToClipboard(text) {
     return true;
   } catch {
     try {
-      const prevStart = dom.reportOutput.selectionStart;
-      const prevEnd = dom.reportOutput.selectionEnd;
-      dom.reportOutput.select();
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.top = "-9999px";
+      temp.style.left = "-9999px";
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
       const copied = document.execCommand("copy");
-      if (typeof prevStart === "number" && typeof prevEnd === "number") {
-        dom.reportOutput.setSelectionRange(prevStart, prevEnd);
-      }
+      document.body.removeChild(temp);
       return Boolean(copied);
     } catch {
       return false;
@@ -1849,7 +3882,7 @@ async function writeTextToClipboard(text) {
 }
 
 async function copyReportToClipboard() {
-  const text = dom.reportOutput.value;
+  const text = getReportOutputText();
   if (!text.trim()) {
     showToast("報告內容為空，無法複製");
     return;
@@ -1861,6 +3894,655 @@ async function copyReportToClipboard() {
   } else {
     showToast("複製失敗，請手動選取文字複製");
   }
+}
+
+function renderPicklistModalRows() {
+  if (!dom.picklistModalBody) return;
+  dom.picklistModalBody.innerHTML = "";
+
+  state.picklistDraftGroups.forEach((grp, idx) => {
+    const row = document.createElement("div");
+    row.className = "picklist-group-row";
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = grp.name;
+    nameInput.placeholder = "名稱 (如 lobe)";
+    nameInput.setAttribute("aria-label", "變數群組名稱");
+    nameInput.addEventListener("input", () => {
+      grp.name = nameInput.value;
+    });
+
+    const optsInput = document.createElement("input");
+    optsInput.type = "text";
+    optsInput.value = grp.optionsText;
+    optsInput.placeholder = "選項以 | 分隔（例如 RUL | RML | RLL）";
+    optsInput.setAttribute("aria-label", "變數群組選項");
+    optsInput.addEventListener("input", () => {
+      grp.optionsText = optsInput.value;
+    });
+
+    const multiLabel = document.createElement("label");
+    multiLabel.className = "picklist-multi-check";
+    multiLabel.title = "勾選後可在報告中同時選擇多個選項";
+    const multiCheck = document.createElement("input");
+    multiCheck.type = "checkbox";
+    multiCheck.checked = Boolean(grp.multi);
+    multiCheck.addEventListener("change", () => {
+      grp.multi = multiCheck.checked;
+    });
+    const multiText = document.createElement("span");
+    multiText.textContent = "複選";
+    multiLabel.appendChild(multiCheck);
+    multiLabel.appendChild(multiText);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "picklist-delete-btn";
+    delBtn.textContent = "×";
+    delBtn.title = "刪除此群組";
+    delBtn.setAttribute("aria-label", `刪除群組 ${grp.name}`);
+    delBtn.addEventListener("click", () => {
+      state.picklistDraftGroups.splice(idx, 1);
+      renderPicklistModalRows();
+    });
+
+    row.appendChild(nameInput);
+    row.appendChild(optsInput);
+    row.appendChild(multiLabel);
+    row.appendChild(delBtn);
+    dom.picklistModalBody.appendChild(row);
+  });
+}
+
+function openPicklistModal() {
+  if (!dom.picklistModal) return;
+  closeSettingsPanel();
+  closeContextMenu();
+  closeFieldPopover();
+  state.picklistDraftGroups = state.picklistGroups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    optionsText: g.options.join(" | "),
+    multi: Boolean(g.multi),
+  }));
+  renderPicklistModalRows();
+  dom.picklistModal.hidden = false;
+}
+
+function closePicklistModal() {
+  if (!dom.picklistModal) return;
+  dom.picklistModal.hidden = true;
+}
+
+function savePicklistModal() {
+  const seenNames = new Set();
+  const nextGroups = [];
+
+  for (let i = 0; i < state.picklistDraftGroups.length; i += 1) {
+    const raw = state.picklistDraftGroups[i];
+    const name = String(raw.name || "")
+      .trim()
+      .replace(/[{}|\s]+/g, "");
+    const options = String(raw.optionsText || "")
+      .split("|")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (!name && options.length === 0) continue;
+    if (!name) {
+      showToast(`第 ${i + 1} 列群組名稱不可為空`);
+      return;
+    }
+    if (options.length === 0) {
+      showToast(`群組「${name}」至少需要一個選項`);
+      return;
+    }
+    const lower = name.toLowerCase();
+    if (seenNames.has(lower)) {
+      showToast(`群組名稱「${name}」重複`);
+      return;
+    }
+    seenNames.add(lower);
+    nextGroups.push({
+      id: raw.id || `grp_${Date.now()}_${i}`,
+      name,
+      options,
+      multi: Boolean(raw.multi),
+    });
+  }
+
+  state.picklistGroups = nextGroups;
+  savePicklistGroups();
+  closePicklistModal();
+  renderCategories();
+  if (!state.isManuallyEdited) {
+    updateReportOutput(true);
+  }
+  showToast("✓ 已儲存快捷變數群組設定");
+}
+
+function resetPicklistGroupsToDefault() {
+  state.picklistDraftGroups = DEFAULT_PICKLIST_GROUPS.map((g) => ({
+    id: g.id,
+    name: g.name,
+    optionsText: g.options.join(" | "),
+    multi: Boolean(g.multi),
+  }));
+  renderPicklistModalRows();
+  showToast("已載入預設群組（請按儲存套用）");
+}
+
+// ============================================================================
+// GitHub Gist 雲端同步與離線 JSON 備份
+// ============================================================================
+function formatSyncTimestamp(isoStr) {
+  if (!isoStr) return "";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+function loadCloudSyncConfig() {
+  try {
+    state.cloudSync.token = localStorage.getItem(STORAGE_KEY_GIST_TOKEN) || "";
+    state.cloudSync.gistId = localStorage.getItem(STORAGE_KEY_GIST_ID) || "";
+    const autoRaw = localStorage.getItem(STORAGE_KEY_GIST_AUTO_SYNC);
+    state.cloudSync.autoSync = autoRaw === null ? true : autoRaw === "true";
+    state.cloudSync.lastSyncAt = localStorage.getItem(STORAGE_KEY_GIST_LAST_SYNC) || "";
+    state.cloudSync.status = state.cloudSync.token && state.cloudSync.gistId ? "connected" : "disconnected";
+  } catch (err) {
+    console.warn("讀取雲端同步設定失敗:", err);
+  }
+  updateCloudSyncUI();
+}
+
+function updateCloudSyncUI() {
+  const { token, gistId, autoSync, lastSyncAt, status, message } = state.cloudSync;
+  const isConnected = Boolean(token && gistId);
+
+  if (dom.settingsSyncBadge) {
+    dom.settingsSyncBadge.hidden = !isConnected;
+    if (isConnected) {
+      dom.settingsSyncBadge.textContent = status === "syncing" ? "同步中" : status === "error" ? "同步異常" : "已連線";
+    }
+  }
+
+  if (dom.cloudSyncStatusBox && dom.cloudSyncStatusText) {
+    dom.cloudSyncStatusBox.classList.remove("is-connected", "is-syncing", "is-error");
+    if (status === "syncing") {
+      dom.cloudSyncStatusBox.classList.add("is-syncing");
+      dom.cloudSyncStatusText.textContent = message || "正在與 GitHub Gist 同步...";
+    } else if (status === "error") {
+      dom.cloudSyncStatusBox.classList.add("is-error");
+      dom.cloudSyncStatusText.textContent = message || "同步失敗";
+    } else if (isConnected) {
+      dom.cloudSyncStatusBox.classList.add("is-connected");
+      const ts = formatSyncTimestamp(lastSyncAt);
+      dom.cloudSyncStatusText.textContent = ts ? `已連線雲端 Gist（上次同步 ${ts}）` : "已連線雲端 Gist";
+    } else {
+      dom.cloudSyncStatusText.textContent = "尚未連線雲端";
+    }
+  }
+
+  if (dom.cloudGistLink) {
+    if (isConnected) {
+      dom.cloudGistLink.href = `https://gist.github.com/${encodeURIComponent(gistId)}`;
+      dom.cloudGistLink.hidden = false;
+    } else {
+      dom.cloudGistLink.hidden = true;
+    }
+  }
+
+  if (dom.connectCloudSyncBtn) dom.connectCloudSyncBtn.hidden = isConnected;
+  if (dom.pushCloudSyncBtn) dom.pushCloudSyncBtn.hidden = !isConnected;
+  if (dom.pullCloudSyncBtn) dom.pullCloudSyncBtn.hidden = !isConnected;
+  if (dom.disconnectCloudSyncBtn) dom.disconnectCloudSyncBtn.hidden = !isConnected;
+  if (dom.gistAutoSyncCheck) dom.gistAutoSyncCheck.checked = Boolean(autoSync);
+}
+
+function buildCloudSettingsPayload() {
+  const splitRaw = dom.workspace ? parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio")) : DEFAULT_SPLIT_RATIO;
+  return {
+    schemaVersion: 1,
+    updatedAt: new Date().toISOString(),
+    categories: cloneCategories(state.categories),
+    picklistGroups: clonePicklistGroups(state.picklistGroups),
+    preferences: {
+      theme: document.documentElement.getAttribute("data-theme") || "dark",
+      headerHidden: document.body.classList.contains("header-hidden"),
+      splitRatio: Number.isFinite(splitRaw) ? Number(splitRaw.toFixed(2)) : DEFAULT_SPLIT_RATIO,
+      usePhraseTitle: dom.usePhraseTitleToggle ? Boolean(dom.usePhraseTitleToggle.checked) : true,
+      lineWrapWidth: getLineWrapWidth(),
+      bulletStyle: dom.bulletStyleSelect ? dom.bulletStyleSelect.value : "- ",
+      smartExclude: dom.smartExcludeToggle ? Boolean(dom.smartExcludeToggle.checked) : true,
+      reportSyncMode: state.reportSyncMode,
+    },
+  };
+}
+
+function applyCloudSettingsPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("設定檔格式無效");
+  }
+
+  state.cloudSync.suppressAutoSync = true;
+  try {
+    if (Array.isArray(payload.categories) && payload.categories.length > 0) {
+      state.categories = cloneCategories(payload.categories);
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(state.categories));
+    }
+
+    if (Array.isArray(payload.picklistGroups) && payload.picklistGroups.length > 0) {
+      const cleaned = clonePicklistGroups(payload.picklistGroups).filter((g) => g.name && g.options.length > 0);
+      if (cleaned.length > 0) {
+        state.picklistGroups = cleaned;
+        localStorage.setItem(STORAGE_KEY_PICKLIST_GROUPS, JSON.stringify(state.picklistGroups));
+      }
+    }
+
+    const prefs = payload.preferences || {};
+    if (prefs.theme === "dark" || prefs.theme === "light") {
+      setTheme(prefs.theme);
+    }
+    if (typeof prefs.headerHidden === "boolean") {
+      setHeaderHidden(prefs.headerHidden);
+    }
+    if (typeof prefs.splitRatio === "number" && Number.isFinite(prefs.splitRatio)) {
+      setSplitRatio(prefs.splitRatio, true);
+    }
+    if (typeof prefs.usePhraseTitle === "boolean" && dom.usePhraseTitleToggle) {
+      dom.usePhraseTitleToggle.checked = prefs.usePhraseTitle;
+      localStorage.setItem(STORAGE_KEY_USE_PHRASE_TITLE, String(prefs.usePhraseTitle));
+    }
+    if (typeof prefs.lineWrapWidth === "number" && dom.lineWrapWidthInput) {
+      const w = clampLineWrapWidth(prefs.lineWrapWidth);
+      dom.lineWrapWidthInput.value = String(w);
+      localStorage.setItem(STORAGE_KEY_LINE_WRAP_WIDTH, String(w));
+      applyLineWrapGuideUI(w);
+    }
+    if (typeof prefs.bulletStyle === "string" && dom.bulletStyleSelect) {
+      const hasOpt = Array.from(dom.bulletStyleSelect.options).some((o) => o.value === prefs.bulletStyle);
+      if (hasOpt) {
+        dom.bulletStyleSelect.value = prefs.bulletStyle;
+        state.lastBulletStyle = prefs.bulletStyle;
+        localStorage.setItem(STORAGE_KEY_BULLET_STYLE, prefs.bulletStyle);
+      }
+    }
+    if (typeof prefs.smartExclude === "boolean" && dom.smartExcludeToggle) {
+      dom.smartExcludeToggle.checked = prefs.smartExclude;
+      localStorage.setItem(STORAGE_KEY_SMART_EXCLUDE, String(prefs.smartExclude));
+    }
+    if (prefs.reportSyncMode === "send" || prefs.reportSyncMode === "live") {
+      applyReportSyncMode(prefs.reportSyncMode, false);
+      localStorage.setItem(STORAGE_KEY_REPORT_SYNC_MODE, prefs.reportSyncMode);
+    }
+
+    if (payload.updatedAt) {
+      localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED_AT, String(payload.updatedAt));
+    }
+  } finally {
+    state.cloudSync.suppressAutoSync = false;
+  }
+
+  // 重新整理畫面（保留目前有效勾選，若完全無效則套用正常範本）
+  const validPhraseIds = new Set();
+  state.categories.forEach((c) => c.phrases.forEach((p) => validPhraseIds.add(p.id)));
+  state.selectedOrder = state.selectedOrder.filter((id) => validPhraseIds.has(id));
+  state.checkedIds = new Set(state.selectedOrder);
+  if (state.selectedOrder.length === 0) {
+    applyNormalPreset(false);
+  }
+  renderCategories();
+  updateReportOutput(false);
+}
+
+function notifyLocalDataChanged() {
+  if (state.cloudSync.suppressAutoSync) return;
+  try {
+    localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED_AT, new Date().toISOString());
+  } catch {
+    // ignore storage quota errors
+  }
+
+  if (!state.cloudSync.token || !state.cloudSync.gistId || !state.cloudSync.autoSync) {
+    return;
+  }
+
+  if (state.cloudSync.timer) {
+    clearTimeout(state.cloudSync.timer);
+  }
+  state.cloudSync.timer = setTimeout(() => {
+    state.cloudSync.timer = null;
+    pushSettingsToGist({ silent: true });
+  }, 1200);
+}
+
+async function githubGistRequest(path, { method = "GET", token, body = null } = {}) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+  };
+  if (body !== null) {
+    headers["Content-Type"] = "application/json";
+  }
+  const resp = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers,
+    body: body !== null ? JSON.stringify(body) : undefined,
+  });
+
+  if (!resp.ok) {
+    let detail = `HTTP ${resp.status}`;
+    try {
+      const errJson = await resp.json();
+      if (errJson && errJson.message) detail = errJson.message;
+    } catch {
+      // ignore
+    }
+    if (resp.status === 401) {
+      throw new Error("Token 無效或已過期，請重新確認");
+    }
+    if (resp.status === 403) {
+      throw new Error("權限不足，請確認 Token 已勾選 gist 權限");
+    }
+    if (resp.status === 404) {
+      throw new Error("找不到指定的 Gist（請確認 Gist ID 或留空自動建立）");
+    }
+    throw new Error(detail);
+  }
+  return resp.json();
+}
+
+async function readGistPayloadContent(gistObj) {
+  const fileObj = gistObj && gistObj.files ? gistObj.files[GIST_SETTINGS_FILENAME] : null;
+  if (!fileObj) return null;
+  let rawText = fileObj.content || "";
+  if (fileObj.truncated && fileObj.raw_url) {
+    const rawResp = await fetch(fileObj.raw_url);
+    if (rawResp.ok) {
+      rawText = await rawResp.text();
+    }
+  }
+  if (!rawText.trim()) return null;
+  return JSON.parse(rawText);
+}
+
+async function findExistingSettingsGist(token) {
+  const list = await githubGistRequest("/gists?per_page=100", { token });
+  if (!Array.isArray(list)) return null;
+  return list.find((g) => g && g.files && Object.prototype.hasOwnProperty.call(g.files, GIST_SETTINGS_FILENAME)) || null;
+}
+
+function persistCloudSyncCredentials(token, gistId, lastSyncAt = new Date().toISOString()) {
+  state.cloudSync.token = token;
+  state.cloudSync.gistId = gistId;
+  state.cloudSync.lastSyncAt = lastSyncAt;
+  state.cloudSync.status = "connected";
+  state.cloudSync.message = "";
+  try {
+    localStorage.setItem(STORAGE_KEY_GIST_TOKEN, token);
+    localStorage.setItem(STORAGE_KEY_GIST_ID, gistId);
+    localStorage.setItem(STORAGE_KEY_GIST_LAST_SYNC, lastSyncAt);
+  } catch (err) {
+    console.warn("儲存雲端連線資訊失敗:", err);
+  }
+  if (dom.gistIdInput) {
+    dom.gistIdInput.value = gistId;
+  }
+  updateCloudSyncUI();
+}
+
+async function connectAndSyncGist() {
+  const token = dom.gistTokenInput ? dom.gistTokenInput.value.trim() : "";
+  const inputGistId = dom.gistIdInput ? dom.gistIdInput.value.trim() : "";
+  if (!token) {
+    showToast("請先貼上 GitHub Personal Access Token");
+    return;
+  }
+
+  state.cloudSync.status = "syncing";
+  state.cloudSync.message = "正在驗證 Token 並尋找雲端設定檔...";
+  updateCloudSyncUI();
+
+  try {
+    let targetGist = null;
+    if (inputGistId) {
+      targetGist = await githubGistRequest(`/gists/${encodeURIComponent(inputGistId)}`, { token });
+    } else {
+      const found = await findExistingSettingsGist(token);
+      if (found && found.id) {
+        targetGist = await githubGistRequest(`/gists/${encodeURIComponent(found.id)}`, { token });
+      }
+    }
+
+    if (targetGist && targetGist.id) {
+      const cloudPayload = await readGistPayloadContent(targetGist);
+      if (cloudPayload) {
+        applyCloudSettingsPayload(cloudPayload);
+        persistCloudSyncCredentials(token, targetGist.id);
+        showToast("☁ 已連線並從雲端 Gist 載入全部模板與設定！");
+      } else {
+        // Gist 存在但尚未有設定檔，立即上傳
+        const payload = buildCloudSettingsPayload();
+        await githubGistRequest(`/gists/${encodeURIComponent(targetGist.id)}`, {
+          method: "PATCH",
+          token,
+          body: {
+            description: GIST_SETTINGS_DESCRIPTION,
+            files: {
+              [GIST_SETTINGS_FILENAME]: { content: JSON.stringify(payload, null, 2) },
+            },
+          },
+        });
+        persistCloudSyncCredentials(token, targetGist.id, payload.updatedAt);
+        showToast("☁ 已連線並將本機模板與設定上傳至雲端！");
+      }
+      return;
+    }
+
+    // 尚未建立過設定 Gist -> 自動建立私密 Gist
+    state.cloudSync.message = "正在建立個人私密 Gist...";
+    updateCloudSyncUI();
+    const payload = buildCloudSettingsPayload();
+    const created = await githubGistRequest("/gists", {
+      method: "POST",
+      token,
+      body: {
+        description: GIST_SETTINGS_DESCRIPTION,
+        public: false,
+        files: {
+          [GIST_SETTINGS_FILENAME]: { content: JSON.stringify(payload, null, 2) },
+        },
+      },
+    });
+
+    persistCloudSyncCredentials(token, created.id, payload.updatedAt);
+    showToast("☁ 已建立私密雲端 Gist 並完成初次同步！");
+  } catch (err) {
+    state.cloudSync.status = "error";
+    state.cloudSync.message = `連線失敗：${err.message}`;
+    updateCloudSyncUI();
+    showToast(`雲端連線失敗：${err.message}`);
+  }
+}
+
+async function pushSettingsToGist({ silent = false } = {}) {
+  const { token, gistId } = state.cloudSync;
+  if (!token || !gistId || state.cloudSync.inFlight) return;
+
+  state.cloudSync.inFlight = true;
+  state.cloudSync.status = "syncing";
+  state.cloudSync.message = "正在上傳模板與設定至雲端...";
+  updateCloudSyncUI();
+
+  try {
+    const payload = buildCloudSettingsPayload();
+    await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, {
+      method: "PATCH",
+      token,
+      body: {
+        description: GIST_SETTINGS_DESCRIPTION,
+        files: {
+          [GIST_SETTINGS_FILENAME]: { content: JSON.stringify(payload, null, 2) },
+        },
+      },
+    });
+    localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED_AT, payload.updatedAt);
+    persistCloudSyncCredentials(token, gistId, payload.updatedAt);
+    if (!silent) {
+      showToast("☁ 已將本機模板與設定上傳至雲端！");
+    }
+  } catch (err) {
+    state.cloudSync.status = "error";
+    state.cloudSync.message = `上傳失敗：${err.message}`;
+    updateCloudSyncUI();
+    if (!silent) {
+      showToast(`上傳雲端失敗：${err.message}`);
+    }
+  } finally {
+    state.cloudSync.inFlight = false;
+  }
+}
+
+async function pullSettingsFromGist({ silent = false, onlyIfNewer = false } = {}) {
+  const { token, gistId } = state.cloudSync;
+  if (!token || !gistId || state.cloudSync.inFlight) return;
+
+  state.cloudSync.inFlight = true;
+  if (!silent) {
+    state.cloudSync.status = "syncing";
+    state.cloudSync.message = "正在從雲端 Gist 下載設定...";
+    updateCloudSyncUI();
+  }
+
+  try {
+    const gistObj = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, { token });
+    const cloudPayload = await readGistPayloadContent(gistObj);
+    if (!cloudPayload) {
+      throw new Error("雲端 Gist 內找不到設定檔內容");
+    }
+
+    if (onlyIfNewer) {
+      const localTs = Date.parse(localStorage.getItem(STORAGE_KEY_LOCAL_UPDATED_AT) || "");
+      const cloudTs = Date.parse(cloudPayload.updatedAt || "");
+      if (Number.isFinite(localTs) && Number.isFinite(cloudTs) && cloudTs <= localTs) {
+        persistCloudSyncCredentials(token, gistId, state.cloudSync.lastSyncAt || new Date().toISOString());
+        return;
+      }
+    }
+
+    applyCloudSettingsPayload(cloudPayload);
+    persistCloudSyncCredentials(token, gistId);
+    showToast(onlyIfNewer ? "☁ 已自動同步最新雲端模板與設定" : "☁ 已從雲端載入全部模板與設定！");
+  } catch (err) {
+    state.cloudSync.status = "error";
+    state.cloudSync.message = `下載失敗：${err.message}`;
+    updateCloudSyncUI();
+    if (!silent) {
+      showToast(`從雲端載入失敗：${err.message}`);
+    }
+  } finally {
+    state.cloudSync.inFlight = false;
+  }
+}
+
+function checkCloudSyncOnStartup() {
+  if (state.cloudSync.token && state.cloudSync.gistId && state.cloudSync.autoSync) {
+    pullSettingsFromGist({ silent: true, onlyIfNewer: true });
+  }
+}
+
+function disconnectCloudSync() {
+  if (state.cloudSync.timer) {
+    clearTimeout(state.cloudSync.timer);
+    state.cloudSync.timer = null;
+  }
+  state.cloudSync.token = "";
+  state.cloudSync.gistId = "";
+  state.cloudSync.lastSyncAt = "";
+  state.cloudSync.status = "disconnected";
+  state.cloudSync.message = "";
+  try {
+    localStorage.removeItem(STORAGE_KEY_GIST_TOKEN);
+    localStorage.removeItem(STORAGE_KEY_GIST_ID);
+    localStorage.removeItem(STORAGE_KEY_GIST_LAST_SYNC);
+  } catch {
+    // ignore
+  }
+  if (dom.gistTokenInput) dom.gistTokenInput.value = "";
+  if (dom.gistIdInput) dom.gistIdInput.value = "";
+  updateCloudSyncUI();
+  showToast("已中斷雲端同步並清除本機 Token");
+}
+
+function openCloudSyncModal() {
+  if (!dom.cloudSyncModal) return;
+  closeSettingsPanel();
+  closeContextMenu();
+  closeFieldPopover();
+  if (dom.gistTokenInput) {
+    dom.gistTokenInput.value = state.cloudSync.token || "";
+    dom.gistTokenInput.type = "password";
+  }
+  if (dom.toggleGistTokenVisBtn) {
+    dom.toggleGistTokenVisBtn.textContent = "顯示";
+  }
+  if (dom.gistIdInput) {
+    dom.gistIdInput.value = state.cloudSync.gistId || "";
+  }
+  if (dom.gistAutoSyncCheck) {
+    dom.gistAutoSyncCheck.checked = Boolean(state.cloudSync.autoSync);
+  }
+  updateCloudSyncUI();
+  dom.cloudSyncModal.hidden = false;
+}
+
+function closeCloudSyncModal() {
+  if (!dom.cloudSyncModal) return;
+  dom.cloudSyncModal.hidden = true;
+}
+
+function exportSettingsToJsonFile() {
+  const payload = buildCloudSettingsPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `cxr-report-settings-${yyyy}-${mm}-${dd}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("✓ 已匯出設定與片語備份檔 (.json)");
+}
+
+function importSettingsFromJsonFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      pushUndoSnapshot("匯入設定備份檔");
+      applyCloudSettingsPayload(parsed);
+      notifyLocalDataChanged();
+      closeCloudSyncModal();
+      showToast("✓ 已成功匯入片語模板與設定！");
+    } catch (err) {
+      showToast(`匯入失敗：${err.message || "JSON 格式錯誤"}`);
+    }
+  };
+  reader.onerror = () => {
+    showToast("讀取檔案失敗");
+  };
+  reader.readAsText(file, "utf-8");
 }
 
 function showToast(message) {
@@ -2040,7 +4722,7 @@ function cancelSendReportPolling() {
 }
 
 async function handleSendReportFailure(reason) {
-  const text = dom.reportOutput.value;
+  const text = getReportOutputText();
   if (text.trim()) {
     await writeTextToClipboard(text);
   }
@@ -2048,7 +4730,7 @@ async function handleSendReportFailure(reason) {
 }
 
 async function sendReportViaAhk() {
-  const text = dom.reportOutput.value;
+  const text = getReportOutputText();
   if (!text.trim()) {
     showToast("報告內容為空，無法傳送");
     return;
@@ -2158,8 +4840,74 @@ function bindEvents() {
   dom.bulletStyleSelect.addEventListener("change", () => {
     pushUndoSnapshot("切換條列符號", { bulletStyle: state.lastBulletStyle });
     state.lastBulletStyle = dom.bulletStyleSelect.value;
+    saveBulletStylePreference(dom.bulletStyleSelect.value);
     updateReportOutput();
   });
+
+  if (dom.smartExcludeToggle) {
+    dom.smartExcludeToggle.addEventListener("change", () => {
+      saveSmartExcludePreference(dom.smartExcludeToggle.checked);
+    });
+  }
+
+  if (dom.reportSyncModeSelect) {
+    dom.reportSyncModeSelect.addEventListener("change", () => {
+      applyReportSyncMode(dom.reportSyncModeSelect.value, true);
+      showToast(
+        state.reportSyncMode === "live"
+          ? "已切換為「即時同步」模式（需啟動 live_sync_report.ahk）"
+          : "已切換為「手動 Send」模式"
+      );
+    });
+  }
+
+  if (dom.liveSyncStatusBtn) {
+    dom.liveSyncStatusBtn.addEventListener("click", () => {
+      performLiveReportSync(true);
+    });
+  }
+
+  if (dom.lineWrapWidthInput) {
+    const handleWrapWidthChange = () => {
+      const width = getLineWrapWidth();
+      dom.lineWrapWidthInput.value = String(width);
+      saveLineWrapWidthPreference(width);
+      applyLineWrapGuideUI(width);
+      if (state.isManuallyEdited) {
+        if (width > 0) {
+          const { changed, nextHeader, nextBlocks } = reflowReportEditorBlocks(width);
+          if (changed) {
+            state.reportHeaderText = nextHeader;
+            state.reportBlocks = nextBlocks;
+            renderReportEditor();
+          }
+        }
+      } else {
+        updateReportOutput();
+      }
+    };
+    dom.lineWrapWidthInput.addEventListener("change", handleWrapWidthChange);
+  }
+
+  if (dom.wrapReportBtn) {
+    dom.wrapReportBtn.addEventListener("click", () => {
+      const width = getLineWrapWidth();
+      if (width <= 0) {
+        showToast("目前未限制行寬，請先在設定中輸入每行最大字元");
+        return;
+      }
+      const { changed, nextHeader, nextBlocks } = reflowReportEditorBlocks(width);
+      if (!changed) {
+        showToast(`報告已符合每行 ${width} 字元對齊`);
+        return;
+      }
+      pushUndoSnapshot("斷行對齊報告");
+      state.reportHeaderText = nextHeader;
+      state.reportBlocks = nextBlocks;
+      renderReportEditor();
+      showToast(`✓ 已依每行 ${width} 字元斷行並對齊`);
+    });
+  }
 
   // 快速填入比較日期 Chips
   document.querySelectorAll(".chip[data-comp]").forEach((btn) => {
@@ -2210,6 +4958,100 @@ function bindEvents() {
     showToast("已清除所有勾選片語");
   });
   dom.resetPhrasesBtn.addEventListener("click", resetCategoriesToDefault);
+  if (dom.openCloudSyncModalBtn) {
+    dom.openCloudSyncModalBtn.addEventListener("click", openCloudSyncModal);
+  }
+  if (dom.closeCloudSyncModalBtn) {
+    dom.closeCloudSyncModalBtn.addEventListener("click", closeCloudSyncModal);
+  }
+  if (dom.cloudSyncModal) {
+    dom.cloudSyncModal.addEventListener("click", (e) => {
+      if (e.target === dom.cloudSyncModal) {
+        closeCloudSyncModal();
+      }
+    });
+  }
+  if (dom.toggleGistTokenVisBtn && dom.gistTokenInput) {
+    dom.toggleGistTokenVisBtn.addEventListener("click", () => {
+      const isHidden = dom.gistTokenInput.type === "password";
+      dom.gistTokenInput.type = isHidden ? "text" : "password";
+      dom.toggleGistTokenVisBtn.textContent = isHidden ? "隱藏" : "顯示";
+    });
+  }
+  if (dom.gistAutoSyncCheck) {
+    dom.gistAutoSyncCheck.addEventListener("change", () => {
+      state.cloudSync.autoSync = dom.gistAutoSyncCheck.checked;
+      try {
+        localStorage.setItem(STORAGE_KEY_GIST_AUTO_SYNC, String(state.cloudSync.autoSync));
+      } catch {
+        // ignore
+      }
+    });
+  }
+  if (dom.connectCloudSyncBtn) {
+    dom.connectCloudSyncBtn.addEventListener("click", connectAndSyncGist);
+  }
+  if (dom.pushCloudSyncBtn) {
+    dom.pushCloudSyncBtn.addEventListener("click", () => pushSettingsToGist({ silent: false }));
+  }
+  if (dom.pullCloudSyncBtn) {
+    dom.pullCloudSyncBtn.addEventListener("click", () => pullSettingsFromGist({ silent: false, onlyIfNewer: false }));
+  }
+  if (dom.disconnectCloudSyncBtn) {
+    dom.disconnectCloudSyncBtn.addEventListener("click", disconnectCloudSync);
+  }
+  if (dom.exportSettingsJsonBtn) {
+    dom.exportSettingsJsonBtn.addEventListener("click", exportSettingsToJsonFile);
+  }
+  if (dom.importSettingsJsonBtn && dom.importSettingsFileInput) {
+    dom.importSettingsJsonBtn.addEventListener("click", () => {
+      dom.importSettingsFileInput.value = "";
+      dom.importSettingsFileInput.click();
+    });
+    dom.importSettingsFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        importSettingsFromJsonFile(file);
+      }
+    });
+  }
+  if (dom.openPicklistModalBtn) {
+    dom.openPicklistModalBtn.addEventListener("click", openPicklistModal);
+  }
+  if (dom.closePicklistModalBtn) {
+    dom.closePicklistModalBtn.addEventListener("click", closePicklistModal);
+  }
+  if (dom.cancelPicklistModalBtn) {
+    dom.cancelPicklistModalBtn.addEventListener("click", closePicklistModal);
+  }
+  if (dom.savePicklistModalBtn) {
+    dom.savePicklistModalBtn.addEventListener("click", savePicklistModal);
+  }
+  if (dom.addPicklistGroupBtn) {
+    dom.addPicklistGroupBtn.addEventListener("click", () => {
+      state.picklistDraftGroups.push({
+        id: `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        name: "",
+        optionsText: "",
+        multi: false,
+      });
+      renderPicklistModalRows();
+      const inputs = dom.picklistModalBody.querySelectorAll(".picklist-group-row input[type='text']");
+      if (inputs.length >= 2) {
+        inputs[inputs.length - 2].focus();
+      }
+    });
+  }
+  if (dom.resetPicklistGroupsBtn) {
+    dom.resetPicklistGroupsBtn.addEventListener("click", resetPicklistGroupsToDefault);
+  }
+  if (dom.picklistModal) {
+    dom.picklistModal.addEventListener("click", (e) => {
+      if (e.target === dom.picklistModal) {
+        closePicklistModal();
+      }
+    });
+  }
 
   // 搜尋過濾與鍵盤快速導覽選擇
   dom.phraseSearchInput.addEventListener("input", (e) => {
@@ -2257,59 +5099,34 @@ function bindEvents() {
     dom.clearSearchBtn.addEventListener("click", () => clearSearch(true));
   }
 
-  // 右側文字框手動編輯偵測與候選片語提示
-  dom.reportOutput.addEventListener("input", () => {
-    state.isManuallyEdited = true;
-    dom.manualEditBanner.hidden = false;
-    updateReportAutocomplete();
-  });
-
-  dom.reportOutput.addEventListener("keydown", (e) => {
-    if (!dom.reportAutocomplete || dom.reportAutocomplete.hidden) return;
-    const count = state.reportAc.items.length;
-    if (count === 0) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      state.reportAc.activeIndex = (state.reportAc.activeIndex + 1) % count;
-      renderReportAutocompleteHighlight();
-      return;
-    }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      state.reportAc.activeIndex = (state.reportAc.activeIndex - 1 + count) % count;
-      renderReportAutocompleteHighlight();
-      return;
-    }
-    if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      applyReportAutocompleteItem(state.reportAc.activeIndex);
-      return;
-    }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
+  // 右側編輯區捲動時關閉候選片語浮層，點擊空白處取消多選
+  if (dom.reportEditor) {
+    dom.reportEditor.addEventListener("scroll", () => {
       closeReportAutocomplete();
-    }
-  });
+    });
+    dom.reportEditor.addEventListener("click", (e) => {
+      if (e.target === dom.reportEditor) {
+        clearBlockSelection();
+      }
+    });
+  }
 
-  dom.reportOutput.addEventListener("blur", () => {
-    closeReportAutocomplete();
-  });
-
-  dom.reportOutput.addEventListener("scroll", () => {
-    if (dom.reportAutocomplete && !dom.reportAutocomplete.hidden) {
-      updateReportAutocomplete();
-    }
-  });
-
-  dom.reportOutput.addEventListener("click", () => {
-    closeReportAutocomplete();
-  });
+  if (dom.moveSelectedUpBtn) {
+    dom.moveSelectedUpBtn.addEventListener("click", () => moveSelectedBlocksByStep(-1));
+  }
+  if (dom.moveSelectedDownBtn) {
+    dom.moveSelectedDownBtn.addEventListener("click", () => moveSelectedBlocksByStep(1));
+  }
+  if (dom.deleteSelectedBlocksBtn) {
+    dom.deleteSelectedBlocksBtn.addEventListener("click", deleteSelectedBlocks);
+  }
+  if (dom.clearBlockSelectionBtn) {
+    dom.clearBlockSelectionBtn.addEventListener("click", clearBlockSelection);
+  }
 
   dom.resyncBtn.addEventListener("click", () => {
     pushUndoSnapshot("重新同步報告");
-    updateReportOutput();
+    updateReportOutput(false);
     showToast("已依左側勾選重新同步報告");
   });
 
@@ -2337,6 +5154,18 @@ function bindEvents() {
       return;
     }
     if (e.key === "Escape") {
+      if (dom.cloudSyncModal && !dom.cloudSyncModal.hidden) {
+        closeCloudSyncModal();
+        return;
+      }
+      if (dom.picklistModal && !dom.picklistModal.hidden) {
+        closePicklistModal();
+        return;
+      }
+      if (activeFieldPopover) {
+        closeFieldPopover();
+        return;
+      }
       if (!dom.phraseContextMenu.hidden) {
         closeContextMenu();
         return;
@@ -2345,14 +5174,35 @@ function bindEvents() {
         closeSettingsPanel();
         return;
       }
+      if (state.selectedBlockIds.size > 0) {
+        clearBlockSelection();
+        return;
+      }
+    }
+    if (!isEditableInput && state.selectedBlockIds.size > 0) {
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        deleteSelectedBlocks();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        moveSelectedBlocksByStep(-1);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        moveSelectedBlocksByStep(1);
+        return;
+      }
     }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      const isInReportEditor = activeEl && dom.reportEditor && dom.reportEditor.contains(activeEl);
       const isTextInput =
         activeEl &&
         ((activeEl.tagName === "INPUT" &&
           !["checkbox", "radio", "button", "submit"].includes(activeEl.type)) ||
-          (activeEl.tagName === "TEXTAREA" &&
-            (activeEl !== dom.reportOutput || state.isManuallyEdited)) ||
+          (activeEl.tagName === "TEXTAREA" && (!isInReportEditor || state.isManuallyEdited)) ||
           activeEl.isContentEditable);
       if (!isTextInput) {
         e.preventDefault();
@@ -2386,8 +5236,15 @@ function bindEvents() {
     deletePhrase(categoryId, phraseId);
   });
 
-  // 點擊外部、捲動或縮放視窗時自動關閉右鍵選單與設定面板
+  // 點擊外部、捲動或縮放視窗時自動關閉右鍵選單、設定面板與變數選單
   document.addEventListener("click", (e) => {
+    if (
+      activeFieldPopover &&
+      !activeFieldPopover.el.contains(e.target) &&
+      !e.target.closest(".report-block-input")
+    ) {
+      closeFieldPopover();
+    }
     if (!dom.phraseContextMenu.hidden && !dom.phraseContextMenu.contains(e.target)) {
       closeContextMenu();
     }
@@ -2400,8 +5257,18 @@ function bindEvents() {
       closeContextMenu();
     }
   });
-  window.addEventListener("scroll", closeContextMenu, true);
-  window.addEventListener("resize", closeContextMenu);
+  window.addEventListener(
+    "scroll",
+    () => {
+      closeContextMenu();
+      closeFieldPopover();
+    },
+    true
+  );
+  window.addEventListener("resize", () => {
+    closeContextMenu();
+    closeFieldPopover();
+  });
 
   // 設定面板切換與主題切換
   dom.settingsToggleBtn.addEventListener("click", (e) => {
@@ -2414,6 +5281,13 @@ function bindEvents() {
     const current = document.documentElement.getAttribute("data-theme");
     setTheme(current === "dark" ? "light" : "dark");
   });
+
+  if (dom.usePhraseTitleToggle) {
+    dom.usePhraseTitleToggle.addEventListener("change", () => {
+      saveUsePhraseTitlePreference(dom.usePhraseTitleToggle.checked);
+      renderCategories();
+    });
+  }
 
   // 頂部標題列隱藏 / 顯示切換
   if (dom.hideHeaderBtn) {
