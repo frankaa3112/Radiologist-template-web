@@ -226,7 +226,25 @@
       </div>
 
       <!-- 投照與前期比較設定 (Projection / View & Comparison) -->
-      <div class="config-card">
+      <div class="config-card is-collapsed" id="configCard">
+        <button
+          type="button"
+          id="configCollapseToggleBtn"
+          class="config-card-header"
+          aria-expanded="false"
+          aria-controls="configCardBody"
+          title="點擊展開或收合 Projection / Protocol 與 Comparison 設定"
+        >
+          <span class="config-chevron" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+          <span id="configSummaryText" class="config-summary-text">Chest PA view</span>
+          <span id="configCollapseLabel" class="config-collapse-label">展開</span>
+        </button>
+
+        <div id="configCardBody" class="config-card-body">
         <div class="field-group field-group-inline">
           <label id="viewSelectLabel" for="viewSelect">Projection / View</label>
           <select id="viewSelect">
@@ -235,6 +253,17 @@
             <option value="Portable Chest AP view (supine):">Portable Chest AP view (supine):</option>
             <option value="Chest PA and lateral views:">Chest PA and lateral views:</option>
           </select>
+        </div>
+
+        <div id="techniqueFieldGroup" class="field-group technique-field-group" hidden>
+          <label for="techniqueInput">Technique / Scan Parameters</label>
+          <textarea
+            id="techniqueInput"
+            class="technique-textarea"
+            rows="2"
+            spellcheck="false"
+            placeholder="例如：Pre-contrast and post-contrast venous and delayed scans: 4 mm slice thickness&#10;from diaphragm to pubis symphysis."
+          ></textarea>
         </div>
 
         <div class="config-divider"></div>
@@ -267,11 +296,12 @@
               disabled
             />
             <div class="quick-chips">
-              <button type="button" class="chip" data-comp="None available">None</button>
+              <button type="button" class="chip" id="compNoneChipBtn" data-comp="None available">None</button>
               <button type="button" class="chip" id="todayChipBtn">Today</button>
             </div>
           </div>
           <div id="pacsDatesContainer" class="pacs-dates-container" hidden></div>
+        </div>
         </div>
       </div>
 
@@ -299,7 +329,7 @@
       <span class="workspace-resizer-grip" aria-hidden="true"></span>
     </div>
 
-    <!-- 右側欄位：即時完整報告呈現 -->
+    <!-- 右側欄位：即時完整報告呈現（Impression 模式時自動移至左側） -->
     <section class="right-panel" aria-label="完整報告預覽">
       <div class="report-card">
         <div class="report-header">
@@ -326,6 +356,38 @@
                 ↺ 同步
               </button>
             </div>
+            <button
+              type="button"
+              id="wrapReportBtn"
+              class="editor-icon-btn"
+              title="依每行最大字元寬度重新斷行並對齊縮排"
+              aria-label="斷行對齊"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M3 12h15a3 3 0 1 1 0 6h-4"></path>
+                <polyline points="16 16 14 18 16 20"></polyline>
+                <line x1="3" y1="18" x2="10" y2="18"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="toggleImpressionModeBtn"
+              class="editor-icon-btn editor-icon-btn-accent impression-mode-btn"
+              title="切換至 Impression 編輯模式"
+              aria-label="切換 Impression 編輯模式"
+              hidden
+            >
+              <svg id="impressionIconOpen" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+              </svg>
+              <svg id="impressionIconBack" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <polyline points="15 18 9 12 15 6"></polyline>
+                <line x1="9" y1="12" x2="20" y2="12"></line>
+              </svg>
+              <span id="impressionHasContentDot" class="impression-has-dot" hidden aria-label="已填寫 Impression"></span>
+            </button>
           </div>
         </div>
 
@@ -358,14 +420,6 @@
           <div class="report-actions">
             <button
               type="button"
-              id="wrapReportBtn"
-              class="btn btn-outline"
-              title="依每行最大字元寬度重新斷行並對齊縮排"
-            >
-              ↩ 斷行對齊
-            </button>
-            <button
-              type="button"
               id="sendReportBtn"
               class="btn btn-send"
               title="產生分頁暗號，由 send_report.ahk 將報告傳送至 chk060 放射科檢查結果登錄系統"
@@ -373,6 +427,76 @@
               Send
             </button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Impression 編輯區（CT/MRI 模式點擊 Impression 後顯示於右側） -->
+    <section id="impressionPanel" class="impression-panel" aria-label="Impression 編輯區" hidden>
+      <div class="report-card impression-card">
+        <div class="report-header impression-header">
+          <div>
+            <h2>Impression</h2>
+          </div>
+          <div class="report-header-pills">
+            <div id="impSelectionBar" class="block-selection-pill" hidden>
+              <span id="impSelectionCount">已選 0 項</span>
+              <button type="button" id="moveImpSelectedUpBtn" class="block-sel-btn" title="上移已選結論 (Alt+↑)">↑</button>
+              <button type="button" id="moveImpSelectedDownBtn" class="block-sel-btn" title="下移已選結論 (Alt+↓)">↓</button>
+              <button type="button" id="deleteImpSelectedBtn" class="block-sel-btn danger" title="刪除已選結論 (Delete)">刪除</button>
+              <button type="button" id="clearImpSelectionBtn" class="block-sel-btn" title="取消選取 (Esc)">×</button>
+            </div>
+            <button
+              type="button"
+              id="wrapImpressionBtn"
+              class="editor-icon-btn"
+              title="依每行最大字元寬度重新斷行並對齊縮排"
+              aria-label="斷行對齊"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M3 12h15a3 3 0 1 1 0 6h-4"></path>
+                <polyline points="16 16 14 18 16 20"></polyline>
+                <line x1="3" y1="18" x2="10" y2="18"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="importAbnormalToImpressionBtn"
+              class="editor-icon-btn editor-icon-btn-accent"
+              title="依目前所有器官的異常發現重新同步 Impression"
+              aria-label="同步異常"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="clearImpressionBtn"
+              class="editor-icon-btn editor-icon-btn-danger"
+              title="清空 Impression 內容"
+              aria-label="清空 Impression"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="impression-body">
+          <div
+            id="impressionEditor"
+            class="report-editor impression-editor has-wrap-guide"
+            aria-label="Impression 區塊編輯區（支援拖曳排序與報告連動）"
+          ></div>
         </div>
       </div>
     </section>
@@ -540,6 +664,39 @@
           <div class="exam-form-field exam-form-field-grow">
             <label for="examComparisonPrefixInput">Comparison 前綴</label>
             <input type="text" id="examComparisonPrefixInput" placeholder="例如：Compared with previous L-Spine MRI:" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="examLayoutModeRow" class="exam-form-row">
+          <div class="exam-form-field exam-form-field-grow">
+            <label for="examLayoutModeSelect">報告排版模式</label>
+            <select id="examLayoutModeSelect">
+              <option value="bullet">條列式 (X-Ray：勾選片語依序條列)</option>
+              <option value="structured">器官對齊式 (CT / MRI：編號器官、冒號對齊、預設 Unremarkable)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="examStructuredOptionsBox" class="exam-structured-options" hidden>
+          <div class="exam-form-row">
+            <div class="exam-form-field exam-form-field-grow">
+              <label for="examDefaultNormalInput">各器官預設正常字樣</label>
+              <input type="text" id="examDefaultNormalInput" value="Unremarkable" placeholder="Unremarkable" autocomplete="off" />
+            </div>
+            <div class="exam-form-field exam-form-field-grow exam-structured-check-wrap">
+              <label class="inline-check">
+                <input type="checkbox" id="examShowDividerCheck" checked />
+                <span>頂部顯示虛線分隔標題 (Other details...)</span>
+              </label>
+            </div>
+          </div>
+          <div class="exam-form-field">
+            <label for="examTechniquesTextarea">預設掃描技術 / Protocol 細節（選填，可多行；多個 Protocol 請以 <code>---</code> 分隔）</label>
+            <textarea
+              id="examTechniquesTextarea"
+              rows="3"
+              placeholder="例如：&#10;Pre-contrast and post-contrast venous and delayed scans: 4 mm slice thickness&#10;from diaphragm to pubis symphysis."
+            ></textarea>
           </div>
         </div>
 

@@ -18,6 +18,7 @@ const STORAGE_KEY_PICKLIST_GROUPS = "cxr_picklist_groups_v1";
 const STORAGE_KEY_BULLET_STYLE = "cxr_bullet_style_v1";
 const STORAGE_KEY_SMART_EXCLUDE = "cxr_smart_exclude_v1";
 const STORAGE_KEY_REPORT_SYNC_MODE = "cxr_report_sync_mode_v1";
+const STORAGE_KEY_IMPRESSION_HEADING = "rad_impression_heading_v1";
 const LIVE_SYNC_ENDPOINT = "http://127.0.0.1:27182/sync";
 const STORAGE_KEY_LOCAL_UPDATED_AT = "cxr_local_updated_at_v1";
 const STORAGE_KEY_GIST_TOKEN = "cxr_gist_token_v1";
@@ -33,6 +34,16 @@ const BASE_DOC_TITLE = "放射科結構化報告助手 | Radiology Report Builde
 const PACS_SECRET_PREFIX = "CXR_PACS_FETCH";
 const SEND_REPORT_SECRET_PREFIX = "CXR_SEND_REPORT";
 const MAX_UNDO_HISTORY = 50;
+
+const DEFAULT_STRUCTURED_CONFIG = {
+  showDividerBanner: true,
+  dividerText: "Other details are mentioned as followings:",
+  dividerLength: 74,
+  findingsHeading: "Imaging findings :",
+  defaultNormalText: "Unremarkable",
+  comparisonDefault: "not available",
+  itemBullet: "  - ",
+};
 
 const CATEGORY_SHORT_LABELS = {
   lung: "Lung",
@@ -148,7 +159,7 @@ function resolvePicklistToken(inner) {
 
 function parsePhraseTemplate(rawText, prevFields = null) {
   const source = String(rawText || "");
-  const regex = /\{([^{}]+)\}/g;
+  const regex = /\{([^{}]+)\}|(_{3,})/g;
   const segments = [];
   const fields = [];
   let lastIdx = 0;
@@ -156,27 +167,63 @@ function parsePhraseTemplate(rawText, prevFields = null) {
   let match;
 
   while ((match = regex.exec(source)) !== null) {
-    const resolved = resolvePicklistToken(match[1]);
-    if (!resolved) continue;
-    const { options, multi } = resolved;
+    const isBlankToken = Boolean(match[2]);
+    let resolved = null;
+    if (!isBlankToken) {
+      resolved = resolvePicklistToken(match[1]);
+      if (!resolved) continue;
+    }
 
     if (match.index > lastIdx) {
       segments.push({ type: "text", text: source.slice(lastIdx, match.index) });
     }
 
     const fieldId = `fld_${fieldSeq}`;
+
+    if (isBlankToken) {
+      const placeholder = match[2];
+      const prev = Array.isArray(prevFields) ? prevFields[fieldSeq] : null;
+      const inheritedVal =
+        prev && prev.kind === "blank" && typeof prev.value === "string" && prev.value.length > 0
+          ? prev.value
+          : placeholder;
+      fields.push({
+        id: fieldId,
+        kind: "blank",
+        placeholder,
+        options: [],
+        multi: false,
+        selectedIndices: [0],
+        selectedIndex: 0,
+        value: inheritedVal,
+      });
+      segments.push({ type: "field", fieldId });
+      fieldSeq += 1;
+      lastIdx = regex.lastIndex;
+      continue;
+    }
+
+    const { options, multi } = resolved;
+    const findOptionIdx = (val) => {
+      if (typeof val !== "string") return -1;
+      const exact = options.indexOf(val);
+      if (exact !== -1) return exact;
+      const lower = val.toLowerCase();
+      return options.findIndex((opt) => opt.toLowerCase() === lower);
+    };
+
     let selectedIndices = [0];
     if (Array.isArray(prevFields) && prevFields[fieldSeq]) {
       const prev = prevFields[fieldSeq];
-      if (Array.isArray(prev.selectedIndices) && prev.selectedIndices.length > 0) {
+      if (Array.isArray(prev.selectedIndices) && prev.selectedIndices.length > 0 && prev.kind !== "blank") {
         const mapped = prev.selectedIndices
-          .map((i) => (prev.options && prev.options[i] !== undefined ? options.indexOf(prev.options[i]) : i))
+          .map((i) => (prev.options && prev.options[i] !== undefined ? findOptionIdx(prev.options[i]) : i))
           .filter((i) => i >= 0 && i < options.length);
         if (mapped.length > 0) {
           selectedIndices = multi ? [...new Set(mapped)].sort((a, b) => a - b) : [mapped[0]];
         }
       } else {
-        const matchIdx = options.indexOf(prev.value);
+        const matchIdx = findOptionIdx(prev.value);
         if (matchIdx !== -1) {
           selectedIndices = [matchIdx];
         } else if (typeof prev.selectedIndex === "number" && prev.selectedIndex >= 0 && prev.selectedIndex < options.length) {
@@ -187,6 +234,8 @@ function parsePhraseTemplate(rawText, prevFields = null) {
 
     const field = {
       id: fieldId,
+      kind: "picklist",
+      placeholder: "",
       options,
       multi,
       selectedIndices,
@@ -248,6 +297,14 @@ const state = {
   lastBulletStyle: "",
   searchQuery: "",
   activeFilter: "all", // "all" | "selected" | categoryId
+  isConfigCollapsed: true,
+  isImpressionMode: false,
+  impressionBlocks: [], // [{ id, sourceBlockId, categoryId, text, textEditedManually }]
+  selectedImpressionIds: new Set(),
+  lastSelectedImpressionId: null,
+  dismissedImpressionSourceIds: new Set(),
+  draggingImpressionBlockIds: [],
+  includeImpressionHeading: true,
   collapsedCategories: new Set(),
   kbActiveIndex: -1,
   visiblePhraseEntries: [], // [{ categoryId, phrase, element }]
@@ -299,7 +356,15 @@ const dom = {
   editCurrentExamBtn: document.getElementById("editCurrentExamBtn"),
   addExamBtn: document.getElementById("addExamBtn"),
   addCategoryBtn: document.getElementById("addCategoryBtn"),
+  configCard: document.getElementById("configCard"),
+  configCollapseToggleBtn: document.getElementById("configCollapseToggleBtn"),
+  configSummaryText: document.getElementById("configSummaryText"),
+  configCollapseLabel: document.getElementById("configCollapseLabel"),
+  configCardBody: document.getElementById("configCardBody"),
   viewSelectLabel: document.getElementById("viewSelectLabel"),
+  techniqueFieldGroup: document.getElementById("techniqueFieldGroup"),
+  techniqueInput: document.getElementById("techniqueInput"),
+  compNoneChipBtn: document.getElementById("compNoneChipBtn"),
   examModal: document.getElementById("examModal"),
   examModalTitle: document.getElementById("examModalTitle"),
   examModalSubtitle: document.getElementById("examModalSubtitle"),
@@ -310,6 +375,12 @@ const dom = {
   examModalitySelect: document.getElementById("examModalitySelect"),
   examFullNameInput: document.getElementById("examFullNameInput"),
   examComparisonPrefixInput: document.getElementById("examComparisonPrefixInput"),
+  examLayoutModeRow: document.getElementById("examLayoutModeRow"),
+  examLayoutModeSelect: document.getElementById("examLayoutModeSelect"),
+  examStructuredOptionsBox: document.getElementById("examStructuredOptionsBox"),
+  examDefaultNormalInput: document.getElementById("examDefaultNormalInput"),
+  examShowDividerCheck: document.getElementById("examShowDividerCheck"),
+  examTechniquesTextarea: document.getElementById("examTechniquesTextarea"),
   examViewsTextarea: document.getElementById("examViewsTextarea"),
   examAddCategoryRowBtn: document.getElementById("examAddCategoryRowBtn"),
   examCategoriesEditorList: document.getElementById("examCategoriesEditorList"),
@@ -338,6 +409,21 @@ const dom = {
   liveSyncStatusLabel: document.getElementById("liveSyncStatusLabel"),
   reportEditor: document.getElementById("reportEditor"),
   reportAutocomplete: document.getElementById("reportAutocomplete"),
+  toggleImpressionModeBtn: document.getElementById("toggleImpressionModeBtn"),
+  impressionIconOpen: document.getElementById("impressionIconOpen"),
+  impressionIconBack: document.getElementById("impressionIconBack"),
+  impressionHasContentDot: document.getElementById("impressionHasContentDot"),
+  impressionPanel: document.getElementById("impressionPanel"),
+  impressionEditor: document.getElementById("impressionEditor"),
+  impSelectionBar: document.getElementById("impSelectionBar"),
+  impSelectionCount: document.getElementById("impSelectionCount"),
+  moveImpSelectedUpBtn: document.getElementById("moveImpSelectedUpBtn"),
+  moveImpSelectedDownBtn: document.getElementById("moveImpSelectedDownBtn"),
+  deleteImpSelectedBtn: document.getElementById("deleteImpSelectedBtn"),
+  clearImpSelectionBtn: document.getElementById("clearImpSelectionBtn"),
+  wrapImpressionBtn: document.getElementById("wrapImpressionBtn"),
+  importAbnormalToImpressionBtn: document.getElementById("importAbnormalToImpressionBtn"),
+  clearImpressionBtn: document.getElementById("clearImpressionBtn"),
   blockSelectionBar: document.getElementById("blockSelectionBar"),
   blockSelectionCount: document.getElementById("blockSelectionCount"),
   moveSelectedUpBtn: document.getElementById("moveSelectedUpBtn"),
@@ -413,6 +499,7 @@ function init() {
   loadBulletStylePreference();
   loadSmartExcludePreference();
   loadReportSyncModePreference();
+  loadImpressionHeadingPreference();
   loadPicklistGroups();
   loadExams();
   loadActiveExamId();
@@ -605,6 +692,826 @@ function getLineWrapWidth() {
   return clampLineWrapWidth(raw);
 }
 
+function loadImpressionHeadingPreference() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_IMPRESSION_HEADING);
+    if (saved !== null) {
+      state.includeImpressionHeading = saved === "true";
+    }
+  } catch (err) {
+    console.warn("讀取 Impression 標題設定失敗:", err);
+  }
+  if (dom.includeImpressionHeadingCheck) {
+    dom.includeImpressionHeadingCheck.checked = state.includeImpressionHeading;
+  }
+}
+
+function saveImpressionHeadingPreference(enabled) {
+  state.includeImpressionHeading = Boolean(enabled);
+  try {
+    localStorage.setItem(STORAGE_KEY_IMPRESSION_HEADING, String(state.includeImpressionHeading));
+  } catch (err) {
+    console.warn("儲存 Impression 標題設定失敗:", err);
+  }
+}
+
+function hasNonEmptyImpression() {
+  return state.impressionBlocks.some((b) => b.text.trim().length > 0);
+}
+
+function updateImpressionUI() {
+  const structured = isStructuredExam();
+  const inImpMode = structured && state.isImpressionMode;
+  if (dom.toggleImpressionModeBtn) {
+    dom.toggleImpressionModeBtn.hidden = !structured;
+    dom.toggleImpressionModeBtn.classList.toggle("is-active", inImpMode);
+    dom.toggleImpressionModeBtn.setAttribute("aria-pressed", String(inImpMode));
+    dom.toggleImpressionModeBtn.title = inImpMode
+      ? "返回片語選單"
+      : "切換至 Impression 編輯模式（折疊左側片語欄，報告移至左側、Impression 顯示於右側）";
+  }
+  if (dom.impressionIconOpen && dom.impressionIconBack) {
+    dom.impressionIconOpen.hidden = inImpMode;
+    dom.impressionIconBack.hidden = !inImpMode;
+  }
+  if (dom.impressionHasContentDot) {
+    dom.impressionHasContentDot.hidden = !(structured && !inImpMode && hasNonEmptyImpression());
+  }
+  if (!structured && state.isImpressionMode) {
+    setImpressionMode(false);
+  }
+}
+
+function setImpressionMode(enabled) {
+  const structured = isStructuredExam();
+  const next = Boolean(enabled) && structured;
+  state.isImpressionMode = next;
+
+  if (dom.workspace) {
+    dom.workspace.classList.toggle("is-impression-mode", next);
+  }
+  if (dom.impressionPanel) {
+    dom.impressionPanel.hidden = !next;
+  }
+  updateImpressionUI();
+  if (next) {
+    syncAutoImpressionFromFindings(false);
+    renderImpressionEditor();
+  }
+  requestAnimationFrame(() => resizeAllReportTextareas());
+}
+
+function getImpressionBodyMaxWidth(widthOverride = null) {
+  const maxWidth = widthOverride !== null ? widthOverride : getLineWrapWidth();
+  const bullet = getStructuredConfig().itemBullet || "  - ";
+  return maxWidth > 0 ? Math.max(10, maxWidth - getDisplayWidth(bullet)) : 0;
+}
+
+function createEmptyImpressionBlock() {
+  return {
+    id: `imp_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    sourceBlockId: null,
+    categoryId: null,
+    text: "",
+    textEditedManually: true,
+  };
+}
+
+function findPhraseById(phraseId) {
+  if (!phraseId) return null;
+  for (const cat of state.categories) {
+    const found = cat.phrases.find((p) => p.id === phraseId);
+    if (found) return found;
+  }
+  return null;
+}
+
+function getOrderedStructuredFindingEntries() {
+  const validCatIds = new Set(state.categories.map((c) => c.id));
+  const lastCatId = state.categories.length > 0 ? state.categories[state.categories.length - 1].id : null;
+  const blocksByCat = new Map();
+  state.categories.forEach((c) => blocksByCat.set(c.id, []));
+
+  state.reportBlocks.forEach((block) => {
+    const joined = block.text
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (!joined) return;
+    const targetCatId =
+      block.categoryId && validCatIds.has(block.categoryId)
+        ? block.categoryId
+        : findCategoryIdForPhrase(block.phraseId) || lastCatId;
+    if (targetCatId && blocksByCat.has(targetCatId)) {
+      const phrase = findPhraseById(block.phraseId);
+      let impSummary = joined;
+      if (phrase && typeof phrase.impression === "string" && phrase.impression.trim()) {
+        const parsedImp = parsePhraseTemplate(phrase.impression.trim(), block.fields || null);
+        if (parsedImp.resolvedText.trim()) {
+          impSummary = capitalizeFirstChar(parsedImp.resolvedText.trim());
+        }
+      }
+      blocksByCat.get(targetCatId).push({ block, joined: impSummary, categoryId: targetCatId });
+    }
+  });
+
+  const ordered = [];
+  state.categories.forEach((cat) => {
+    (blocksByCat.get(cat.id) || []).forEach((entry) => ordered.push(entry));
+  });
+  return ordered;
+}
+
+function syncAutoImpressionFromFindings(force = false) {
+  if (!isStructuredExam()) return;
+  const ordered = getOrderedStructuredFindingEntries();
+  const bodyMaxWidth = getImpressionBodyMaxWidth();
+  const activeSourceMap = new Map(ordered.map((e) => [e.block.id, e]));
+
+  // 清除已不存在於報告中的 dismissed 紀錄
+  for (const id of [...state.dismissedImpressionSourceIds]) {
+    if (!activeSourceMap.has(id)) {
+      state.dismissedImpressionSourceIds.delete(id);
+    }
+  }
+
+  if (force) {
+    state.dismissedImpressionSourceIds.clear();
+    const customBlocks = state.impressionBlocks.filter((b) => !b.sourceBlockId && b.text.trim().length > 0);
+    const rebuiltLinked = ordered.map(({ block, joined, categoryId }) => ({
+      id: `imp_${block.id}`,
+      sourceBlockId: block.id,
+      categoryId,
+      text: wrapBodyLines(joined, bodyMaxWidth),
+      textEditedManually: false,
+    }));
+    state.impressionBlocks = [...rebuiltLinked, ...customBlocks];
+  } else {
+    // 1. 保留現有順序：移除已取消勾選/已刪除的連動區塊，並更新未手動編輯的連動文字
+    const kept = [];
+    const seenSources = new Set();
+    state.impressionBlocks.forEach((impBlock) => {
+      if (!impBlock.sourceBlockId) {
+        kept.push(impBlock);
+        return;
+      }
+      const entry = activeSourceMap.get(impBlock.sourceBlockId);
+      if (!entry || state.dismissedImpressionSourceIds.has(impBlock.sourceBlockId)) {
+        return;
+      }
+      seenSources.add(impBlock.sourceBlockId);
+      impBlock.categoryId = entry.categoryId;
+      if (!impBlock.textEditedManually) {
+        impBlock.text = wrapBodyLines(entry.joined, bodyMaxWidth);
+      }
+      kept.push(impBlock);
+    });
+
+    // 2. 新勾選的異常自動附加進 Impression
+    ordered.forEach(({ block, joined, categoryId }) => {
+      if (seenSources.has(block.id) || state.dismissedImpressionSourceIds.has(block.id)) {
+        return;
+      }
+      kept.push({
+        id: `imp_${block.id}`,
+        sourceBlockId: block.id,
+        categoryId,
+        text: wrapBodyLines(joined, bodyMaxWidth),
+        textEditedManually: false,
+      });
+    });
+
+    state.impressionBlocks = kept;
+  }
+
+  updateImpressionUI();
+  if (state.isImpressionMode) {
+    renderImpressionEditor();
+  }
+}
+
+function highlightLinkedReportBlock(sourceBlockId, active) {
+  if (!dom.reportEditor || !sourceBlockId) return;
+  const blockEl = dom.reportEditor.querySelector(`.report-block[data-block-id="${CSS.escape(sourceBlockId)}"]`);
+  if (blockEl) {
+    blockEl.classList.toggle("is-linked-highlight", active);
+    const groupEl = blockEl.closest(".structured-organ-group");
+    if (groupEl) {
+      groupEl.classList.toggle("is-linked-highlight", active);
+    }
+  }
+}
+
+function highlightLinkedImpressionBlock(reportBlockId, active) {
+  if (!dom.impressionEditor || !reportBlockId) return;
+  const impEl = dom.impressionEditor.querySelector(
+    `.impression-block[data-source-block-id="${CSS.escape(reportBlockId)}"]`
+  );
+  if (impEl) {
+    impEl.classList.toggle("is-linked-highlight", active);
+  }
+}
+
+function clearAllLinkedHighlights() {
+  if (dom.reportEditor) {
+    dom.reportEditor
+      .querySelectorAll(".is-linked-highlight")
+      .forEach((el) => el.classList.remove("is-linked-highlight"));
+  }
+  if (dom.impressionEditor) {
+    dom.impressionEditor
+      .querySelectorAll(".is-linked-highlight")
+      .forEach((el) => el.classList.remove("is-linked-highlight"));
+  }
+}
+
+function getOrganShortBadgeText(categoryId) {
+  if (!categoryId) return "";
+  const idx = state.categories.findIndex((c) => c.id === categoryId);
+  if (idx === -1) return "";
+  const cat = state.categories[idx];
+  const shortLabel = (cat.shortLabel && cat.shortLabel.trim()) || cat.title.split(" ")[0];
+  return `${idx + 1}. ${shortLabel}`;
+}
+
+function pruneSelectedImpressionBlocks() {
+  const validIds = new Set(state.impressionBlocks.map((b) => b.id));
+  for (const id of [...state.selectedImpressionIds]) {
+    if (!validIds.has(id)) {
+      state.selectedImpressionIds.delete(id);
+    }
+  }
+  if (state.lastSelectedImpressionId && !validIds.has(state.lastSelectedImpressionId)) {
+    state.lastSelectedImpressionId = null;
+  }
+}
+
+function updateImpressionSelectionUI() {
+  pruneSelectedImpressionBlocks();
+  if (dom.impressionEditor) {
+    dom.impressionEditor.querySelectorAll(".impression-block").forEach((el) => {
+      el.classList.toggle("is-selected", state.selectedImpressionIds.has(el.dataset.impBlockId));
+    });
+  }
+  const count = state.selectedImpressionIds.size;
+  if (dom.impSelectionBar && dom.impSelectionCount) {
+    dom.impSelectionBar.hidden = count === 0;
+    if (count > 0) {
+      dom.impSelectionCount.textContent = `已選 ${count} 項`;
+    }
+  }
+}
+
+function clearImpressionSelection() {
+  if (state.selectedImpressionIds.size === 0 && !state.lastSelectedImpressionId) return;
+  state.selectedImpressionIds.clear();
+  state.lastSelectedImpressionId = null;
+  updateImpressionSelectionUI();
+}
+
+function selectImpressionBlockByClick(impBlockId, e) {
+  const idx = state.impressionBlocks.findIndex((b) => b.id === impBlockId);
+  if (idx === -1) return;
+
+  if (e && e.shiftKey && state.lastSelectedImpressionId) {
+    const anchorIdx = state.impressionBlocks.findIndex((b) => b.id === state.lastSelectedImpressionId);
+    if (anchorIdx !== -1) {
+      const start = Math.min(anchorIdx, idx);
+      const end = Math.max(anchorIdx, idx);
+      if (!(e.ctrlKey || e.metaKey)) {
+        state.selectedImpressionIds.clear();
+      }
+      for (let i = start; i <= end; i += 1) {
+        state.selectedImpressionIds.add(state.impressionBlocks[i].id);
+      }
+      updateImpressionSelectionUI();
+      return;
+    }
+  }
+
+  if (e && (e.ctrlKey || e.metaKey)) {
+    if (state.selectedImpressionIds.has(impBlockId)) {
+      state.selectedImpressionIds.delete(impBlockId);
+    } else {
+      state.selectedImpressionIds.add(impBlockId);
+    }
+    state.lastSelectedImpressionId = impBlockId;
+    updateImpressionSelectionUI();
+    return;
+  }
+
+  if (state.selectedImpressionIds.size === 1 && state.selectedImpressionIds.has(impBlockId)) {
+    state.selectedImpressionIds.clear();
+    state.lastSelectedImpressionId = null;
+  } else {
+    state.selectedImpressionIds.clear();
+    state.selectedImpressionIds.add(impBlockId);
+    state.lastSelectedImpressionId = impBlockId;
+  }
+  updateImpressionSelectionUI();
+}
+
+function moveSelectedImpressionBlocksByStep(delta, focusHandleId = null) {
+  pruneSelectedImpressionBlocks();
+  if (state.selectedImpressionIds.size === 0) return;
+
+  const blocks = [...state.impressionBlocks];
+  let changed = false;
+
+  if (delta < 0) {
+    if (!state.selectedImpressionIds.has(blocks[0].id)) {
+      for (let i = 1; i < blocks.length; i += 1) {
+        if (state.selectedImpressionIds.has(blocks[i].id) && !state.selectedImpressionIds.has(blocks[i - 1].id)) {
+          [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]];
+          changed = true;
+        }
+      }
+    }
+  } else if (delta > 0) {
+    if (!state.selectedImpressionIds.has(blocks[blocks.length - 1].id)) {
+      for (let i = blocks.length - 2; i >= 0; i -= 1) {
+        if (state.selectedImpressionIds.has(blocks[i].id) && !state.selectedImpressionIds.has(blocks[i + 1].id)) {
+          [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]];
+          changed = true;
+        }
+      }
+    }
+  }
+
+  if (!changed) return;
+
+  state.impressionBlocks = blocks;
+  renderImpressionEditor(focusHandleId ? { type: "handle", blockId: focusHandleId } : null);
+  scheduleLiveReportSync(false);
+}
+
+function deleteSelectedImpressionBlocks() {
+  pruneSelectedImpressionBlocks();
+  const count = state.selectedImpressionIds.size;
+  if (count === 0) return;
+
+  const removed = state.impressionBlocks.filter((b) => state.selectedImpressionIds.has(b.id));
+  removed.forEach((b) => {
+    if (b.sourceBlockId) {
+      state.dismissedImpressionSourceIds.add(b.sourceBlockId);
+    }
+  });
+  state.impressionBlocks = state.impressionBlocks.filter((b) => !state.selectedImpressionIds.has(b.id));
+  state.selectedImpressionIds.clear();
+  state.lastSelectedImpressionId = null;
+  clearAllLinkedHighlights();
+  updateImpressionUI();
+  renderImpressionEditor();
+  scheduleLiveReportSync(false);
+  showToast(`已從 Impression 移除 ${count} 項結論`);
+}
+
+function focusImpressionBlock(blockId, caret = null, type = "input") {
+  if (!dom.impressionEditor || !blockId) return;
+  if (type === "handle") {
+    const handleEl = dom.impressionEditor.querySelector(
+      `.impression-block[data-imp-block-id="${CSS.escape(blockId)}"] .report-block-handle`
+    );
+    if (handleEl) handleEl.focus({ preventScroll: true });
+    return;
+  }
+  const ta = dom.impressionEditor.querySelector(
+    `.impression-block[data-imp-block-id="${CSS.escape(blockId)}"] .report-block-input`
+  );
+  if (!ta) return;
+  ta.focus({ preventScroll: true });
+  const pos = typeof caret === "number" ? Math.min(caret, ta.value.length) : ta.value.length;
+  ta.setSelectionRange(pos, pos);
+}
+
+function moveImpressionBlock(fromIdx, toIdx, focusCaret = null) {
+  if (
+    fromIdx < 0 ||
+    toIdx < 0 ||
+    fromIdx >= state.impressionBlocks.length ||
+    toIdx >= state.impressionBlocks.length ||
+    fromIdx === toIdx
+  ) {
+    return;
+  }
+  const [moved] = state.impressionBlocks.splice(fromIdx, 1);
+  state.impressionBlocks.splice(toIdx, 0, moved);
+  renderImpressionEditor(
+    focusCaret !== null ? { blockId: moved.id, caret: focusCaret } : null
+  );
+  scheduleLiveReportSync(false);
+}
+
+function removeImpressionBlock(impBlockId, focusPrev = false) {
+  const idx = state.impressionBlocks.findIndex((b) => b.id === impBlockId);
+  if (idx === -1) return;
+  const [removed] = state.impressionBlocks.splice(idx, 1);
+  if (removed && removed.sourceBlockId) {
+    state.dismissedImpressionSourceIds.add(removed.sourceBlockId);
+  }
+  clearAllLinkedHighlights();
+  updateImpressionUI();
+  let focusTarget = null;
+  if (focusPrev && state.impressionBlocks.length > 0) {
+    const prevBlock = state.impressionBlocks[Math.max(0, idx - 1)];
+    focusTarget = { blockId: prevBlock.id, caret: prevBlock.text.length };
+  }
+  renderImpressionEditor(focusTarget);
+  scheduleLiveReportSync(false);
+}
+
+function reflowImpressionBlocks(width) {
+  if (!width || width <= 0) return false;
+  const bodyMaxWidth = getImpressionBodyMaxWidth(width);
+  let changed = false;
+  state.impressionBlocks.forEach((b) => {
+    const nextText = reflowBlockBody(b.text, bodyMaxWidth);
+    if (nextText !== b.text) {
+      b.text = nextText;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function clearImpressionDropIndicators() {
+  if (!dom.impressionEditor) return;
+  dom.impressionEditor
+    .querySelectorAll(".impression-block.drop-before, .impression-block.drop-after")
+    .forEach((el) => el.classList.remove("drop-before", "drop-after"));
+}
+
+function renderImpressionEditor(focusTarget = null) {
+  if (!dom.impressionEditor) return;
+  const prevScrollTop = dom.impressionEditor.scrollTop;
+  const prevScrollLeft = dom.impressionEditor.scrollLeft;
+  dom.impressionEditor.innerHTML = "";
+
+  if (state.impressionBlocks.length === 0) {
+    const emptyEl = document.createElement("div");
+    emptyEl.className = "impression-empty-state";
+    emptyEl.textContent = "目前尚未有異常發現。勾選左側異常片語時將自動連動帶入。";
+    dom.impressionEditor.appendChild(emptyEl);
+    updateImpressionSelectionUI();
+    return;
+  }
+
+  if (state.includeImpressionHeading) {
+    const headingEl = document.createElement("div");
+    headingEl.className = "impression-heading-line";
+    headingEl.textContent = "Impression:";
+    dom.impressionEditor.appendChild(headingEl);
+  }
+
+  const listEl = document.createElement("div");
+  listEl.className = "impression-blocks-list";
+  const cfg = getStructuredConfig();
+  const displayPrefix = (cfg.itemBullet || "  - ").trimStart();
+
+  state.impressionBlocks.forEach((impBlock, idx) => {
+    const blockEl = document.createElement("div");
+    blockEl.className = `report-block impression-block${impBlock.sourceBlockId ? " is-linked" : ""}${
+      state.selectedImpressionIds.has(impBlock.id) ? " is-selected" : ""
+    }`;
+    blockEl.dataset.impBlockId = impBlock.id;
+    if (impBlock.sourceBlockId) {
+      blockEl.dataset.sourceBlockId = impBlock.sourceBlockId;
+    }
+    blockEl.draggable = false;
+
+    const rowEl = document.createElement("div");
+    rowEl.className = "report-block-row";
+
+    const handle = document.createElement("span");
+    handle.className = "report-block-handle";
+    handle.textContent = "⋮⋮";
+    handle.tabIndex = 0;
+    handle.title = "點選（Ctrl / Shift 可多選），拖曳或 Alt+↑↓ 移動，Delete 刪除";
+    handle.setAttribute("role", "button");
+    handle.setAttribute("aria-label", `選取、拖曳或移除 Impression 第 ${idx + 1} 項`);
+    handle.addEventListener("mousedown", () => {
+      blockEl.draggable = true;
+    });
+    handle.addEventListener("mouseup", () => {
+      blockEl.draggable = false;
+    });
+    handle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handle.focus();
+      selectImpressionBlockByClick(impBlock.id, e);
+    });
+    handle.addEventListener("keydown", (e) => {
+      const curIdx = state.impressionBlocks.findIndex((b) => b.id === impBlock.id);
+      if (curIdx === -1) return;
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        if (state.selectedImpressionIds.size > 0 && state.selectedImpressionIds.has(impBlock.id)) {
+          deleteSelectedImpressionBlocks();
+        } else {
+          removeImpressionBlock(impBlock.id, true);
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        clearImpressionSelection();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        state.impressionBlocks.forEach((b) => state.selectedImpressionIds.add(b.id));
+        state.lastSelectedImpressionId = impBlock.id;
+        updateImpressionSelectionUI();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!state.selectedImpressionIds.has(impBlock.id)) {
+          state.selectedImpressionIds.clear();
+          state.selectedImpressionIds.add(impBlock.id);
+          state.lastSelectedImpressionId = impBlock.id;
+        }
+        moveSelectedImpressionBlocksByStep(-1, impBlock.id);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!state.selectedImpressionIds.has(impBlock.id)) {
+          state.selectedImpressionIds.clear();
+          state.selectedImpressionIds.add(impBlock.id);
+          state.lastSelectedImpressionId = impBlock.id;
+        }
+        moveSelectedImpressionBlocksByStep(1, impBlock.id);
+        return;
+      }
+      if (e.key === "ArrowUp" && curIdx > 0) {
+        e.preventDefault();
+        const prev = state.impressionBlocks[curIdx - 1];
+        if (e.shiftKey) {
+          state.selectedImpressionIds.add(impBlock.id);
+          state.selectedImpressionIds.add(prev.id);
+          state.lastSelectedImpressionId = prev.id;
+          updateImpressionSelectionUI();
+        }
+        focusImpressionBlock(prev.id, null, "handle");
+        return;
+      }
+      if (e.key === "ArrowDown" && curIdx < state.impressionBlocks.length - 1) {
+        e.preventDefault();
+        const next = state.impressionBlocks[curIdx + 1];
+        if (e.shiftKey) {
+          state.selectedImpressionIds.add(impBlock.id);
+          state.selectedImpressionIds.add(next.id);
+          state.lastSelectedImpressionId = next.id;
+          updateImpressionSelectionUI();
+        }
+        focusImpressionBlock(next.id, null, "handle");
+      }
+    });
+    rowEl.appendChild(handle);
+
+    const prefixEl = document.createElement("span");
+    prefixEl.className = "report-block-prefix";
+    prefixEl.textContent = displayPrefix;
+    prefixEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handle.focus();
+      selectImpressionBlockByClick(impBlock.id, e);
+    });
+    rowEl.appendChild(prefixEl);
+
+    const inputWrap = document.createElement("div");
+    inputWrap.className = "report-block-input-wrap";
+
+    const input = document.createElement("textarea");
+    input.className = "report-block-input";
+    input.rows = 1;
+    input.spellcheck = false;
+    input.value = impBlock.text;
+    input.placeholder = "輸入 Impression 結論...";
+    input.setAttribute("aria-label", `Impression 第 ${idx + 1} 項`);
+
+    input.addEventListener("focus", () => {
+      clearImpressionSelection();
+    });
+
+    input.addEventListener("input", () => {
+      impBlock.text = input.value;
+      impBlock.textEditedManually = true;
+      autoResizeTextarea(input);
+      updateImpressionUI();
+      scheduleLiveReportSync(false);
+    });
+
+    if (impBlock.sourceBlockId) {
+      blockEl.addEventListener("mouseenter", () => highlightLinkedReportBlock(impBlock.sourceBlockId, true));
+      blockEl.addEventListener("mouseleave", () => highlightLinkedReportBlock(impBlock.sourceBlockId, false));
+      input.addEventListener("focus", () => highlightLinkedReportBlock(impBlock.sourceBlockId, true));
+      input.addEventListener("blur", () => highlightLinkedReportBlock(impBlock.sourceBlockId, false));
+    }
+
+    input.addEventListener("keydown", (e) => {
+      const curIdx = state.impressionBlocks.findIndex((b) => b.id === impBlock.id);
+      if (curIdx === -1) return;
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        if (curIdx > 0) moveImpressionBlock(curIdx, curIdx - 1, input.selectionStart);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        if (curIdx < state.impressionBlocks.length - 1) moveImpressionBlock(curIdx, curIdx + 1, input.selectionStart);
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const before = input.value.slice(0, input.selectionStart);
+        const after = input.value.slice(input.selectionEnd);
+        impBlock.text = before;
+        impBlock.textEditedManually = true;
+        const nextBlock = createEmptyImpressionBlock();
+        nextBlock.text = after.replace(/^\n/, "");
+        state.impressionBlocks.splice(curIdx + 1, 0, nextBlock);
+        updateImpressionUI();
+        renderImpressionEditor({ blockId: nextBlock.id, caret: 0 });
+        scheduleLiveReportSync(false);
+        return;
+      }
+      if (e.key === "Backspace" && input.selectionStart === 0 && input.selectionEnd === 0) {
+        if (impBlock.text.length === 0) {
+          e.preventDefault();
+          removeImpressionBlock(impBlock.id, true);
+          return;
+        }
+        if (curIdx > 0) {
+          e.preventDefault();
+          const prevBlock = state.impressionBlocks[curIdx - 1];
+          const prevLen = prevBlock.text.length;
+          const joiner = prevBlock.text && !prevBlock.text.endsWith(" ") && !impBlock.text.startsWith(" ") ? " " : "";
+          prevBlock.text = `${prevBlock.text}${joiner}${impBlock.text}`;
+          prevBlock.textEditedManually = true;
+          const [removed] = state.impressionBlocks.splice(curIdx, 1);
+          if (removed && removed.sourceBlockId) {
+            state.dismissedImpressionSourceIds.add(removed.sourceBlockId);
+          }
+          updateImpressionUI();
+          renderImpressionEditor({ blockId: prevBlock.id, caret: prevLen + joiner.length });
+          scheduleLiveReportSync(false);
+          return;
+        }
+      }
+      if (e.key === "ArrowUp" && !e.shiftKey && !e.altKey) {
+        const beforeCaret = input.value.slice(0, input.selectionStart);
+        if (!beforeCaret.includes("\n") && curIdx > 0) {
+          e.preventDefault();
+          const prev = state.impressionBlocks[curIdx - 1];
+          focusImpressionBlock(prev.id, prev.text.length);
+        }
+        return;
+      }
+      if (e.key === "ArrowDown" && !e.shiftKey && !e.altKey) {
+        const afterCaret = input.value.slice(input.selectionEnd);
+        if (!afterCaret.includes("\n") && curIdx < state.impressionBlocks.length - 1) {
+          e.preventDefault();
+          const next = state.impressionBlocks[curIdx + 1];
+          focusImpressionBlock(next.id, 0);
+        }
+      }
+    });
+
+    inputWrap.appendChild(input);
+    rowEl.appendChild(inputWrap);
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "impression-block-meta";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "impression-block-del-btn";
+    delBtn.textContent = "×";
+    delBtn.title = "從 Impression 移除此項（不影響左側完整報告）";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removeImpressionBlock(impBlock.id, false);
+    });
+    metaEl.appendChild(delBtn);
+
+    rowEl.appendChild(metaEl);
+    blockEl.appendChild(rowEl);
+
+    // 拖曳排序（支援單選與多選群組拖曳）
+    blockEl.addEventListener("dragstart", (e) => {
+      if (!blockEl.draggable) {
+        e.preventDefault();
+        return;
+      }
+      if (state.selectedImpressionIds.has(impBlock.id) && state.selectedImpressionIds.size > 1) {
+        state.draggingImpressionBlockIds = state.impressionBlocks
+          .filter((b) => state.selectedImpressionIds.has(b.id))
+          .map((b) => b.id);
+      } else {
+        clearImpressionSelection();
+        state.draggingImpressionBlockIds = [impBlock.id];
+      }
+      state.draggingImpressionBlockIds.forEach((id) => {
+        const el = dom.impressionEditor.querySelector(`.impression-block[data-imp-block-id="${CSS.escape(id)}"]`);
+        if (el) el.classList.add("is-dragging");
+      });
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", state.draggingImpressionBlockIds.join(","));
+      }
+    });
+
+    blockEl.addEventListener("dragover", (e) => {
+      if (state.draggingImpressionBlockIds.length === 0 || state.draggingImpressionBlockIds.includes(impBlock.id)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      clearImpressionDropIndicators();
+      const rect = blockEl.getBoundingClientRect();
+      const isAfter = e.clientY > rect.top + rect.height / 2;
+      blockEl.classList.add(isAfter ? "drop-after" : "drop-before");
+    });
+
+    blockEl.addEventListener("dragleave", (e) => {
+      if (!blockEl.contains(e.relatedTarget)) {
+        blockEl.classList.remove("drop-before", "drop-after");
+      }
+    });
+
+    blockEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const draggedIds =
+        state.draggingImpressionBlockIds.length > 0
+          ? [...state.draggingImpressionBlockIds]
+          : (e.dataTransfer ? e.dataTransfer.getData("text/plain").split(",").filter(Boolean) : []);
+      if (draggedIds.length === 0 || draggedIds.includes(impBlock.id)) {
+        clearImpressionDropIndicators();
+        return;
+      }
+
+      const draggedSet = new Set(draggedIds);
+      const movedBlocks = state.impressionBlocks.filter((b) => draggedSet.has(b.id));
+      const remaining = state.impressionBlocks.filter((b) => !draggedSet.has(b.id));
+      const targetIdx = remaining.findIndex((b) => b.id === impBlock.id);
+      if (movedBlocks.length > 0 && targetIdx !== -1) {
+        const rect = blockEl.getBoundingClientRect();
+        const isAfter = e.clientY > rect.top + rect.height / 2;
+        const insertAt = isAfter ? targetIdx + 1 : targetIdx;
+        const nextBlocks = [...remaining];
+        nextBlocks.splice(insertAt, 0, ...movedBlocks);
+        state.impressionBlocks = nextBlocks;
+        renderImpressionEditor();
+        scheduleLiveReportSync(false);
+      }
+
+      state.draggingImpressionBlockIds = [];
+      clearImpressionDropIndicators();
+    });
+
+    blockEl.addEventListener("dragend", () => {
+      state.draggingImpressionBlockIds = [];
+      blockEl.draggable = false;
+      if (dom.impressionEditor) {
+        dom.impressionEditor.querySelectorAll(".impression-block.is-dragging").forEach((el) => {
+          el.classList.remove("is-dragging");
+        });
+      }
+      clearImpressionDropIndicators();
+    });
+
+    listEl.appendChild(blockEl);
+  });
+
+  dom.impressionEditor.appendChild(listEl);
+  dom.impressionEditor.querySelectorAll(".report-block-input").forEach((ta) => autoResizeTextarea(ta));
+  dom.impressionEditor.scrollTop = prevScrollTop;
+  dom.impressionEditor.scrollLeft = prevScrollLeft;
+  updateImpressionSelectionUI();
+
+  if (focusTarget && focusTarget.blockId) {
+    requestAnimationFrame(() =>
+      focusImpressionBlock(focusTarget.blockId, focusTarget.caret, focusTarget.type || "input")
+    );
+  }
+}
+
+function importAbnormalFindingsToImpression() {
+  if (!isStructuredExam()) return;
+  const ordered = getOrderedStructuredFindingEntries();
+  if (ordered.length === 0) {
+    showToast("目前沒有已勾選的異常發現可同步");
+    return;
+  }
+  syncAutoImpressionFromFindings(true);
+  scheduleLiveReportSync(false);
+  showToast(`已同步 ${ordered.length} 項異常發現至 Impression`);
+}
+
 function applyLineWrapGuideUI(width) {
   if (dom.reportEditor) {
     if (width > 0) {
@@ -612,6 +1519,14 @@ function applyLineWrapGuideUI(width) {
       dom.reportEditor.style.setProperty("--wrap-guide-ch", `${width}ch`);
     } else {
       dom.reportEditor.classList.remove("has-wrap-guide");
+    }
+  }
+  if (dom.impressionEditor) {
+    if (width > 0) {
+      dom.impressionEditor.classList.add("has-wrap-guide");
+      dom.impressionEditor.style.setProperty("--wrap-guide-ch", `${width}ch`);
+    } else {
+      dom.impressionEditor.classList.remove("has-wrap-guide");
     }
   }
   if (dom.wrapReportBtn) {
@@ -673,14 +1588,29 @@ function clampSplitRatio(ratio) {
   return Math.max(25, Math.min(75, num));
 }
 
+function resizeAllReportTextareas() {
+  if (dom.reportEditor) {
+    dom.reportEditor
+      .querySelectorAll(".report-header-input, .report-block-input")
+      .forEach((ta) => autoResizeTextarea(ta));
+  }
+  if (dom.impressionEditor) {
+    dom.impressionEditor
+      .querySelectorAll(".report-block-input")
+      .forEach((ta) => autoResizeTextarea(ta));
+  }
+}
+
 function setSplitRatio(ratio, persist = true) {
   if (!dom.workspace) return;
   const clamped = clampSplitRatio(ratio);
-  dom.workspace.style.setProperty("--left-pane-ratio", `${clamped.toFixed(2)}%`);
+  const propName = state.isImpressionMode ? "--impression-left-ratio" : "--left-pane-ratio";
+  dom.workspace.style.setProperty(propName, `${clamped.toFixed(2)}%`);
   if (dom.workspaceResizer) {
     dom.workspaceResizer.setAttribute("aria-valuenow", String(Math.round(clamped)));
   }
-  if (persist) {
+  resizeAllReportTextareas();
+  if (persist && !state.isImpressionMode) {
     try {
       localStorage.setItem(STORAGE_KEY_SPLIT_RATIO, clamped.toFixed(2));
       notifyLocalDataChanged();
@@ -746,20 +1676,24 @@ function initWorkspaceResizer() {
     if (e && dom.workspaceResizer.hasPointerCapture(e.pointerId)) {
       dom.workspaceResizer.releasePointerCapture(e.pointerId);
     }
-    const current = parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio"));
-    setSplitRatio(Number.isFinite(current) ? current : DEFAULT_SPLIT_RATIO, true);
+    const propName = state.isImpressionMode ? "--impression-left-ratio" : "--left-pane-ratio";
+    const fallbackRatio = state.isImpressionMode ? 51 : DEFAULT_SPLIT_RATIO;
+    const current = parseFloat(dom.workspace.style.getPropertyValue(propName));
+    setSplitRatio(Number.isFinite(current) ? current : fallbackRatio, true);
   };
 
   dom.workspaceResizer.addEventListener("pointerup", finishDrag);
   dom.workspaceResizer.addEventListener("pointercancel", finishDrag);
 
   dom.workspaceResizer.addEventListener("dblclick", () => {
-    setSplitRatio(DEFAULT_SPLIT_RATIO, true);
+    setSplitRatio(state.isImpressionMode ? 51 : DEFAULT_SPLIT_RATIO, true);
     showToast("已重設左右欄位寬度");
   });
 
   dom.workspaceResizer.addEventListener("keydown", (e) => {
-    const current = parseFloat(dom.workspace.style.getPropertyValue("--left-pane-ratio")) || DEFAULT_SPLIT_RATIO;
+    const propName = state.isImpressionMode ? "--impression-left-ratio" : "--left-pane-ratio";
+    const fallbackRatio = state.isImpressionMode ? 51 : DEFAULT_SPLIT_RATIO;
+    const current = parseFloat(dom.workspace.style.getPropertyValue(propName)) || fallbackRatio;
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       setSplitRatio(current - 2, true);
@@ -768,7 +1702,7 @@ function initWorkspaceResizer() {
       setSplitRatio(current + 2, true);
     } else if (e.key === "Home") {
       e.preventDefault();
-      setSplitRatio(DEFAULT_SPLIT_RATIO, true);
+      setSplitRatio(fallbackRatio, true);
       showToast("已重設左右欄位寬度");
     }
   });
@@ -830,6 +1764,7 @@ function cloneCategories(categories) {
           id: p.id,
           title: typeof p.title === "string" ? p.title : "",
           en: p.en,
+          impression: typeof p.impression === "string" ? p.impression.trim() : "",
           type: p.type,
           defaultChecked: Boolean(p.defaultChecked),
         }))
@@ -837,10 +1772,84 @@ function cloneCategories(categories) {
   }));
 }
 
+function cloneStructuredConfig(cfg) {
+  const src = cfg && typeof cfg === "object" ? cfg : {};
+  return {
+    showDividerBanner:
+      typeof src.showDividerBanner === "boolean"
+        ? src.showDividerBanner
+        : DEFAULT_STRUCTURED_CONFIG.showDividerBanner,
+    dividerText:
+      typeof src.dividerText === "string" && src.dividerText.trim()
+        ? src.dividerText.trim()
+        : DEFAULT_STRUCTURED_CONFIG.dividerText,
+    dividerLength:
+      Number.isFinite(Number(src.dividerLength)) && Number(src.dividerLength) >= 20
+        ? Math.min(120, Math.round(Number(src.dividerLength)))
+        : DEFAULT_STRUCTURED_CONFIG.dividerLength,
+    findingsHeading:
+      typeof src.findingsHeading === "string" && src.findingsHeading.trim()
+        ? src.findingsHeading.trim()
+        : DEFAULT_STRUCTURED_CONFIG.findingsHeading,
+    defaultNormalText:
+      typeof src.defaultNormalText === "string" && src.defaultNormalText.trim()
+        ? src.defaultNormalText.trim()
+        : DEFAULT_STRUCTURED_CONFIG.defaultNormalText,
+    comparisonDefault:
+      typeof src.comparisonDefault === "string" && src.comparisonDefault.trim()
+        ? src.comparisonDefault.trim()
+        : DEFAULT_STRUCTURED_CONFIG.comparisonDefault,
+    itemBullet:
+      typeof src.itemBullet === "string" && src.itemBullet.length > 0
+        ? src.itemBullet
+        : DEFAULT_STRUCTURED_CONFIG.itemBullet,
+  };
+}
+
+function isStructuredExam(exam = getActiveExam()) {
+  return Boolean(exam && exam.layoutMode === "structured");
+}
+
+function getStructuredConfig(exam = getActiveExam()) {
+  return cloneStructuredConfig(exam ? exam.structuredConfig : null);
+}
+
+function getOrganNumberPrefix(index) {
+  const num = index + 1;
+  return num < 10 ? `${num}. ` : `${num}.`;
+}
+
+function computeStructuredColonCol(categories) {
+  let maxLen = 0;
+  (categories || []).forEach((cat, idx) => {
+    const raw = `${getOrganNumberPrefix(idx)}${cat.title || ""}`;
+    maxLen = Math.max(maxLen, getDisplayWidth(raw));
+  });
+  return maxLen;
+}
+
+function formatOrganHeaderLine(index, title, colonCol) {
+  const raw = `${getOrganNumberPrefix(index)}${title || ""}`;
+  const pad = Math.max(0, colonCol - getDisplayWidth(raw));
+  return `${raw}${" ".repeat(pad)}:`;
+}
+
+function getTechniqueForViewIndex(exam, idx) {
+  if (!exam || !Array.isArray(exam.techniques) || exam.techniques.length === 0) return "";
+  if (typeof idx === "number" && idx >= 0 && idx < exam.techniques.length) {
+    return String(exam.techniques[idx] || "");
+  }
+  return String(exam.techniques[0] || "");
+}
+
 function cloneExam(exam) {
   const modality = String(exam.modality || "OTHER").toUpperCase();
+  const layoutMode = exam.layoutMode === "structured" ? "structured" : "bullet";
   const views = Array.isArray(exam.views)
     ? exam.views.map((v) => String(v || "").trim()).filter(Boolean)
+    : [];
+  const techniques = Array.isArray(exam.techniques)
+    ? exam.techniques.map((t) => String(t || "").replace(/\r\n/g, "\n").trim())
     : [];
   const name = String(exam.name || "Custom Exam").trim() || "Custom Exam";
   return {
@@ -848,6 +1857,7 @@ function cloneExam(exam) {
     name,
     fullName: typeof exam.fullName === "string" ? exam.fullName.trim() : "",
     modality,
+    layoutMode,
     viewLabel:
       typeof exam.viewLabel === "string" && exam.viewLabel.trim()
         ? exam.viewLabel.trim()
@@ -855,6 +1865,8 @@ function cloneExam(exam) {
           ? "Projection / View"
           : "Protocol / Technique",
     views: views.length > 0 ? views : [`${name}:`],
+    techniques,
+    structuredConfig: cloneStructuredConfig(exam.structuredConfig),
     comparisonPrefix:
       typeof exam.comparisonPrefix === "string" && exam.comparisonPrefix.trim()
         ? exam.comparisonPrefix.trim()
@@ -995,10 +2007,41 @@ function saveCategories() {
   saveExams();
 }
 
+function updateConfigSummary() {
+  if (!dom.configSummaryText) return;
+  const viewText = (dom.viewSelect && dom.viewSelect.value ? dom.viewSelect.value.trim() : "").replace(/:$/, "");
+  const parts = [];
+  if (viewText) parts.push(viewText);
+  if (dom.includeComparisonCheck && dom.includeComparisonCheck.checked) {
+    const compVal = dom.comparisonInput ? dom.comparisonInput.value.trim() : "";
+    parts.push(`Comp: ${compVal || (isStructuredExam() ? getStructuredConfig().comparisonDefault : "On")}`);
+  }
+  dom.configSummaryText.textContent = parts.join("  ·  ") || "Projection / Comparison 設定";
+}
+
+function setConfigCollapsed(collapsed) {
+  const next = Boolean(collapsed);
+  state.isConfigCollapsed = next;
+  if (dom.configCard) {
+    dom.configCard.classList.toggle("is-collapsed", next);
+  }
+  if (dom.configCollapseToggleBtn) {
+    dom.configCollapseToggleBtn.setAttribute("aria-expanded", String(!next));
+  }
+  if (dom.configCollapseLabel) {
+    dom.configCollapseLabel.textContent = next ? "展開" : "收合";
+  }
+  if (!next && dom.techniqueInput && !dom.techniqueFieldGroup.hidden) {
+    requestAnimationFrame(() => autoResizeTextarea(dom.techniqueInput));
+  }
+}
+
 function syncActiveExamUI() {
   const exam = getActiveExam();
   if (!exam) return;
 
+  const structured = isStructuredExam(exam);
+  const cfg = getStructuredConfig(exam);
   state.categories = exam.categories;
 
   if (dom.appSubtitle) {
@@ -1025,12 +2068,55 @@ function syncActiveExamUI() {
     state.lastViewValue = dom.viewSelect.value;
   }
 
+  if (dom.techniqueFieldGroup && dom.techniqueInput) {
+    dom.techniqueFieldGroup.hidden = !structured;
+    if (structured) {
+      dom.techniqueInput.value = getTechniqueForViewIndex(exam, dom.viewSelect ? dom.viewSelect.selectedIndex : 0);
+      autoResizeTextarea(dom.techniqueInput);
+    }
+  }
+
+  if (dom.compNoneChipBtn) {
+    if (structured) {
+      dom.compNoneChipBtn.textContent = cfg.comparisonDefault;
+      dom.compNoneChipBtn.setAttribute("data-comp", cfg.comparisonDefault);
+    } else {
+      dom.compNoneChipBtn.textContent = "None";
+      dom.compNoneChipBtn.setAttribute("data-comp", "None available");
+    }
+  }
+
+  if (dom.includeComparisonCheck && dom.comparisonInput) {
+    if (structured) {
+      dom.includeComparisonCheck.checked = true;
+      dom.comparisonInput.disabled = false;
+      if (dom.refreshPacsDatesBtn) dom.refreshPacsDatesBtn.hidden = false;
+      if (!dom.comparisonInput.value.trim() || dom.comparisonInput.value.trim() === "None available") {
+        dom.comparisonInput.value = cfg.comparisonDefault;
+      }
+    } else if (dom.comparisonInput.value.trim() === cfg.comparisonDefault && !state.selectedPacsLabel) {
+      dom.comparisonInput.value = "";
+      dom.includeComparisonCheck.checked = false;
+      dom.comparisonInput.disabled = true;
+      if (dom.refreshPacsDatesBtn) dom.refreshPacsDatesBtn.hidden = true;
+    }
+  }
+
+  if (dom.presetNormalBtn) {
+    dom.presetNormalBtn.textContent = structured ? "✓ 全部正常" : "✓ 正常範本";
+    dom.presetNormalBtn.title = structured
+      ? `將所有器官重設為 ${cfg.defaultNormalText}`
+      : "套用目前檢查的預設正常範本";
+  }
+
   if (dom.resetPhrasesBtn) {
     const hasDefault = Boolean(getDefaultExamById(exam.id));
     dom.resetPhrasesBtn.hidden = !hasDefault;
     dom.resetPhrasesBtn.textContent = `↺ 還原 ${exam.name} 預設片語`;
   }
 
+  updateConfigSummary();
+  updateImpressionUI();
   updateDocumentTitle();
 }
 
@@ -1090,6 +2176,13 @@ function switchExam(examId) {
   state.lastSelectedBlockId = null;
   state.undoStack = [];
   state.isManuallyEdited = false;
+  state.impressionBlocks = [];
+  state.dismissedImpressionSourceIds.clear();
+  if (!isStructuredExam(target)) {
+    setImpressionMode(false);
+  } else if (state.isImpressionMode) {
+    renderImpressionEditor();
+  }
   if (dom.manualEditBanner) dom.manualEditBanner.hidden = true;
 
   syncActiveExamUI();
@@ -1302,6 +2395,7 @@ function openExamModal(mode = "add") {
   const activeExam = getActiveExam();
 
   if (state.examModalMode === "edit" && activeExam) {
+    const cfg = getStructuredConfig(activeExam);
     dom.examModalTitle.textContent = `編輯檢查模板：${activeExam.name}`;
     dom.examModalSubtitle.textContent = "修改檢查名稱、Modality、投照 / Protocol 選項與系統分類。";
     dom.examCloneSourceRow.hidden = true;
@@ -1309,6 +2403,24 @@ function openExamModal(mode = "add") {
     dom.examModalitySelect.value = activeExam.modality || "OTHER";
     dom.examFullNameInput.value = activeExam.fullName || "";
     dom.examComparisonPrefixInput.value = activeExam.comparisonPrefix || "";
+    if (dom.examLayoutModeRow) {
+      dom.examLayoutModeRow.hidden = true;
+    }
+    if (dom.examLayoutModeSelect) {
+      dom.examLayoutModeSelect.value = activeExam.layoutMode === "structured" ? "structured" : "bullet";
+    }
+    if (dom.examStructuredOptionsBox) {
+      dom.examStructuredOptionsBox.hidden = activeExam.layoutMode !== "structured";
+    }
+    if (dom.examDefaultNormalInput) {
+      dom.examDefaultNormalInput.value = cfg.defaultNormalText;
+    }
+    if (dom.examShowDividerCheck) {
+      dom.examShowDividerCheck.checked = cfg.showDividerBanner;
+    }
+    if (dom.examTechniquesTextarea) {
+      dom.examTechniquesTextarea.value = (activeExam.techniques || []).join("\n---\n");
+    }
     dom.examViewsTextarea.value = (activeExam.views || []).join("\n");
     state.examModalDraftCategories = cloneCategories(activeExam.categories);
     dom.duplicateExamBtn.hidden = false;
@@ -1333,6 +2445,24 @@ function openExamModal(mode = "add") {
     dom.examModalitySelect.value = "CT";
     dom.examFullNameInput.value = "";
     dom.examComparisonPrefixInput.value = "";
+    if (dom.examLayoutModeRow) {
+      dom.examLayoutModeRow.hidden = false;
+    }
+    if (dom.examLayoutModeSelect) {
+      dom.examLayoutModeSelect.value = "structured";
+    }
+    if (dom.examStructuredOptionsBox) {
+      dom.examStructuredOptionsBox.hidden = false;
+    }
+    if (dom.examDefaultNormalInput) {
+      dom.examDefaultNormalInput.value = DEFAULT_STRUCTURED_CONFIG.defaultNormalText;
+    }
+    if (dom.examShowDividerCheck) {
+      dom.examShowDividerCheck.checked = true;
+    }
+    if (dom.examTechniquesTextarea) {
+      dom.examTechniquesTextarea.value = "";
+    }
     dom.examViewsTextarea.value = "";
     state.examModalDraftCategories = [
       { id: `cat_${Date.now()}_1`, title: "Findings", shortLabel: "Findings", phrases: [] },
@@ -1375,6 +2505,22 @@ function applyCloneSourceInExamModal(sourceExamId) {
   dom.examModalitySelect.value = src.modality || "OTHER";
   dom.examFullNameInput.value = src.fullName || "";
   dom.examComparisonPrefixInput.value = src.comparisonPrefix || "";
+  if (dom.examLayoutModeSelect) {
+    dom.examLayoutModeSelect.value = src.layoutMode === "structured" ? "structured" : "bullet";
+  }
+  if (dom.examStructuredOptionsBox) {
+    dom.examStructuredOptionsBox.hidden = src.layoutMode !== "structured";
+  }
+  const srcCfg = getStructuredConfig(src);
+  if (dom.examDefaultNormalInput) {
+    dom.examDefaultNormalInput.value = srcCfg.defaultNormalText;
+  }
+  if (dom.examShowDividerCheck) {
+    dom.examShowDividerCheck.checked = srcCfg.showDividerBanner;
+  }
+  if (dom.examTechniquesTextarea) {
+    dom.examTechniquesTextarea.value = (src.techniques || []).join("\n---\n");
+  }
   dom.examViewsTextarea.value = (src.views || []).join("\n");
   state.examModalDraftCategories = cloneCategories(src.categories).map((cat, cIdx) => ({
     ...cat,
@@ -1397,13 +2543,25 @@ function saveExamModal() {
   }
 
   const modality = dom.examModalitySelect.value || "OTHER";
+  const layoutMode = dom.examLayoutModeSelect && dom.examLayoutModeSelect.value === "structured" ? "structured" : "bullet";
   const fullName = dom.examFullNameInput.value.trim();
-  const comparisonPrefix = dom.examComparisonPrefixInput.value.trim() || `Compared with previous ${name}:`;
+  const comparisonPrefix = dom.examComparisonPrefixInput.value.trim() || `Comparison with previous ${name}:`;
   const views = dom.examViewsTextarea.value
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
   const finalViews = views.length > 0 ? views : [`${name}:`];
+  const rawTechs = dom.examTechniquesTextarea ? dom.examTechniquesTextarea.value.trim() : "";
+  const techniques = rawTechs
+    ? rawTechs
+        .split(/\r?\n---\r?\n/)
+        .map((chunk) => chunk.trim())
+        .filter(Boolean)
+    : [];
+  const structuredConfig = cloneStructuredConfig({
+    defaultNormalText: dom.examDefaultNormalInput ? dom.examDefaultNormalInput.value.trim() : "",
+    showDividerBanner: dom.examShowDividerCheck ? dom.examShowDividerCheck.checked : true,
+  });
 
   const cleanedCategories = state.examModalDraftCategories
     .map((cat, idx) => ({
@@ -1424,9 +2582,12 @@ function saveExamModal() {
     if (!activeExam) return;
     activeExam.name = name;
     activeExam.modality = modality;
+    activeExam.layoutMode = layoutMode;
     activeExam.fullName = fullName;
-    activeExam.viewLabel = modality === "XR" ? "Projection / View" : "Protocol / Technique";
+    activeExam.viewLabel = modality === "XR" ? "Projection / View" : "Protocol / Study";
     activeExam.views = finalViews;
+    activeExam.techniques = techniques;
+    activeExam.structuredConfig = structuredConfig;
     activeExam.comparisonPrefix = comparisonPrefix;
     activeExam.categories = cloneCategories(cleanedCategories);
 
@@ -1455,8 +2616,11 @@ function saveExamModal() {
       name,
       fullName,
       modality,
-      viewLabel: modality === "XR" ? "Projection / View" : "Protocol / Technique",
+      layoutMode,
+      viewLabel: modality === "XR" ? "Projection / View" : "Protocol / Study",
       views: finalViews,
+      techniques,
+      structuredConfig,
       comparisonPrefix,
       isBuiltIn: false,
       categories: cleanedCategories,
@@ -1559,13 +2723,16 @@ function cloneReportBlocks(blocks) {
   return (blocks || []).map((b) => ({
     id: b.id,
     phraseId: b.phraseId || null,
+    categoryId: b.categoryId || null,
     text: String(b.text || ""),
     textEditedManually: Boolean(b.textEditedManually),
     templateSegments: Array.isArray(b.templateSegments) ? b.templateSegments.map((s) => ({ ...s })) : null,
     fields: Array.isArray(b.fields)
       ? b.fields.map((f) => ({
           id: f.id,
-          options: [...f.options],
+          kind: f.kind || "picklist",
+          placeholder: f.placeholder || "",
+          options: [...(f.options || [])],
           multi: Boolean(f.multi),
           selectedIndices: Array.isArray(f.selectedIndices) ? [...f.selectedIndices] : [f.selectedIndex || 0],
           selectedIndex: f.selectedIndex || 0,
@@ -1663,6 +2830,10 @@ function resetCategoriesToDefault() {
   const fresh = cloneExam(defaultExam);
   activeExam.categories = fresh.categories;
   activeExam.views = fresh.views;
+  activeExam.techniques = fresh.techniques;
+  activeExam.layoutMode = fresh.layoutMode;
+  activeExam.structuredConfig = fresh.structuredConfig;
+  activeExam.viewLabel = fresh.viewLabel;
   activeExam.comparisonPrefix = fresh.comparisonPrefix;
   state.categories = activeExam.categories;
   saveExams();
@@ -1741,19 +2912,40 @@ function applyNormalPreset(shouldRender = true) {
     pushUndoSnapshot("套用正常範本");
   }
   clearCheckedIds();
-  state.categories.forEach((cat) => {
-    cat.phrases.forEach((p) => {
-      if (p.defaultChecked) {
-        addCheckedId(p.id);
-      }
+  const activeExam = getActiveExam();
+  const structured = isStructuredExam(activeExam);
+
+  if (!structured) {
+    state.categories.forEach((cat) => {
+      cat.phrases.forEach((p) => {
+        if (p.defaultChecked) {
+          addCheckedId(p.id);
+        }
+      });
     });
-  });
+  } else {
+    state.impressionBlocks = [];
+    state.dismissedImpressionSourceIds.clear();
+    updateImpressionUI();
+    if (state.isImpressionMode) {
+      renderImpressionEditor();
+    }
+    const cfg = getStructuredConfig(activeExam);
+    if (dom.includeComparisonCheck && dom.comparisonInput && !dom.comparisonInput.value.trim()) {
+      dom.includeComparisonCheck.checked = true;
+      dom.comparisonInput.disabled = false;
+      dom.comparisonInput.value = cfg.comparisonDefault;
+    }
+  }
 
   if (shouldRender) {
-    const activeExam = getActiveExam();
     renderCategories();
-    updateReportOutput();
-    showToast(`已套用「${activeExam ? activeExam.name : ""}」預設正常範本`);
+    updateReportOutput(false);
+    showToast(
+      structured
+        ? `已重設「${activeExam ? activeExam.name : ""}」所有器官為 ${getStructuredConfig(activeExam).defaultNormalText}`
+        : `已套用「${activeExam ? activeExam.name : ""}」預設正常範本`
+    );
   }
 }
 
@@ -1767,7 +2959,15 @@ function normalizePhraseText(text) {
 }
 
 // 新增片語
-function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, rawTitle = "", defaultChecked = false) {
+function addPhrase(
+  categoryId,
+  rawText,
+  type = "abnormal",
+  autoCheck = true,
+  rawTitle = "",
+  defaultChecked = false,
+  rawImpression = ""
+) {
   const en = normalizePhraseText(rawText);
   if (!en) {
     showToast("片語內容不可為空");
@@ -1778,10 +2978,12 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, raw
   if (!targetCat) return false;
 
   pushUndoSnapshot("新增片語");
+  const cleanImp = String(rawImpression || "").trim();
   const newPhrase = {
     id: `phrase_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     title: String(rawTitle || "").trim(),
     en,
+    impression: cleanImp ? normalizePhraseText(cleanImp) : "",
     type,
     defaultChecked: Boolean(defaultChecked),
   };
@@ -1800,7 +3002,15 @@ function addPhrase(categoryId, rawText, type = "abnormal", autoCheck = true, raw
 }
 
 // 修改片語
-function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "", defaultChecked = null) {
+function updatePhrase(
+  categoryId,
+  phraseId,
+  rawText,
+  newType,
+  rawTitle = "",
+  defaultChecked = null,
+  rawImpression = null
+) {
   const en = normalizePhraseText(rawText);
   if (!en) {
     showToast("片語內容不可為空");
@@ -1819,6 +3029,10 @@ function updatePhrase(categoryId, phraseId, rawText, newType, rawTitle = "", def
   phrase.type = newType;
   if (typeof defaultChecked === "boolean") {
     phrase.defaultChecked = defaultChecked;
+  }
+  if (rawImpression !== null) {
+    const cleanImp = String(rawImpression || "").trim();
+    phrase.impression = cleanImp ? normalizePhraseText(cleanImp) : "";
   }
   state.editingPhraseId = null;
   saveCategories();
@@ -1893,6 +3107,9 @@ function movePhraseByStep(categoryId, phraseId, delta) {
 function handlePhraseToggle(categoryId, phrase, isChecked, recordUndo = true) {
   if (recordUndo) {
     pushUndoSnapshot(isChecked ? "勾選片語" : "取消勾選片語");
+    if (!state.isConfigCollapsed) {
+      setConfigCollapsed(true);
+    }
   }
   if (isChecked) {
     let insertIndex = null;
@@ -1928,6 +3145,8 @@ function handlePhraseToggle(categoryId, phrase, isChecked, recordUndo = true) {
 function createInlineEditorRow({
   initialTitle = "",
   initialText = "",
+  initialImpression = "",
+  showImpressionField = false,
   initialType = "abnormal",
   initialDefaultChecked = false,
   titlePlaceholder = "顯示標題（選填，留空則顯示完整句子）",
@@ -1981,6 +3200,27 @@ function createInlineEditorRow({
   input.placeholder = placeholder;
   input.setAttribute("aria-label", "英文報告完整句子");
 
+  let impressionLine = null;
+  let impressionInput = null;
+  if (showImpressionField) {
+    impressionLine = document.createElement("div");
+    impressionLine.className = "phrase-edit-line phrase-edit-impression-line";
+
+    const impLabel = document.createElement("span");
+    impLabel.className = "phrase-edit-imp-tag";
+    impLabel.textContent = "Impression";
+
+    impressionInput = document.createElement("input");
+    impressionInput.type = "text";
+    impressionInput.className = "phrase-edit-input phrase-edit-impression-input";
+    impressionInput.value = initialImpression;
+    impressionInput.placeholder = "Impression 精簡結論（選填，留空則自動帶入完整描述）";
+    impressionInput.setAttribute("aria-label", "Impression 精簡結論");
+
+    impressionLine.appendChild(impLabel);
+    impressionLine.appendChild(impressionInput);
+  }
+
   const btns = document.createElement("div");
   btns.className = "phrase-edit-btns";
 
@@ -1995,7 +3235,13 @@ function createInlineEditorRow({
   cancelBtn.textContent = "取消";
 
   const submitEdit = () => {
-    onSave(input.value, select.value, titleInput.value, defaultCheckInput.checked);
+    onSave(
+      input.value,
+      select.value,
+      titleInput.value,
+      defaultCheckInput.checked,
+      impressionInput ? impressionInput.value : ""
+    );
   };
 
   saveBtn.addEventListener("click", submitEdit);
@@ -2025,6 +3271,18 @@ function createInlineEditorRow({
     }
   });
 
+  if (impressionInput) {
+    impressionInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitEdit();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        onCancel();
+      }
+    });
+  }
+
   btns.appendChild(saveBtn);
   btns.appendChild(cancelBtn);
 
@@ -2045,6 +3303,7 @@ function createInlineEditorRow({
       title: `插入 {${g.name}}${g.multi ? "（可複選）" : "（單選）"}：${g.options.join(" | ")}`,
     })),
     { token: "{選項1|選項2}", label: "{A|B}", title: "插入自訂單選變數（加 + 號如 {+A|B} 可複選）" },
+    { token: "___", label: "___ 填空", title: "插入自由輸入填空欄位（報告中按 Tab 或點擊即可直接輸入）" },
   ];
 
   quickTokens.forEach(({ token, label, title }) => {
@@ -2057,16 +3316,17 @@ function createInlineEditorRow({
       e.preventDefault();
     });
     chip.addEventListener("click", () => {
-      const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
-      const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
-      const before = input.value.slice(0, start);
-      const after = input.value.slice(end);
+      const targetInput = impressionInput && document.activeElement === impressionInput ? impressionInput : input;
+      const start = typeof targetInput.selectionStart === "number" ? targetInput.selectionStart : targetInput.value.length;
+      const end = typeof targetInput.selectionEnd === "number" ? targetInput.selectionEnd : targetInput.value.length;
+      const before = targetInput.value.slice(0, start);
+      const after = targetInput.value.slice(end);
       const needLeadingSpace = before.length > 0 && !/\s$/.test(before) ? " " : "";
       const insertStr = `${needLeadingSpace}${token}`;
-      input.value = `${before}${insertStr}${after}`;
+      targetInput.value = `${before}${insertStr}${after}`;
       const nextPos = before.length + insertStr.length;
-      input.focus();
-      input.setSelectionRange(nextPos, nextPos);
+      targetInput.focus();
+      targetInput.setSelectionRange(nextPos, nextPos);
     });
     tokenBar.appendChild(chip);
   });
@@ -2083,6 +3343,9 @@ function createInlineEditorRow({
 
   row.appendChild(topLine);
   row.appendChild(bottomLine);
+  if (impressionLine) {
+    row.appendChild(impressionLine);
+  }
   row.appendChild(tokenBar);
 
   // 自動聚焦輸入框
@@ -2162,8 +3425,9 @@ function renderCategoryFilterBar() {
   dom.categoryFilterBar.innerHTML = "";
   const isSearching = getSearchTokens(state.searchQuery).length > 0;
   const totalSelected = state.checkedIds.size;
+  const structured = isStructuredExam();
 
-  const makePill = ({ id, label, count = 0, showCount = false, title = "" }) => {
+  const makePill = ({ id, label, count = 0, showCount = false, title = "", organStatus = null }) => {
     const btn = document.createElement("button");
     btn.type = "button";
     const isActive = state.activeFilter === id;
@@ -2171,12 +3435,21 @@ function renderCategoryFilterBar() {
       "filter-pill",
       isActive ? "is-active" : "",
       isSearching && isActive && id !== "all" ? "is-search-bypass" : "",
+      organStatus === "normal" ? "is-organ-normal" : "",
+      organStatus === "abnormal" ? "is-organ-abnormal" : "",
     ]
       .filter(Boolean)
       .join(" ");
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(isActive));
     if (title) btn.title = title;
+
+    if (organStatus) {
+      const dot = document.createElement("span");
+      dot.className = "organ-pill-dot";
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+    }
 
     const textSpan = document.createElement("span");
     textSpan.textContent = label;
@@ -2202,26 +3475,31 @@ function renderCategoryFilterBar() {
     return btn;
   };
 
-  dom.categoryFilterBar.appendChild(makePill({ id: "all", label: "全部" }));
+  dom.categoryFilterBar.appendChild(makePill({ id: "all", label: structured ? "全部器官" : "全部" }));
   dom.categoryFilterBar.appendChild(
     makePill({
       id: "selected",
-      label: "已勾選",
+      label: structured ? "有異常" : "已勾選",
       count: totalSelected,
       showCount: true,
-      title: "僅顯示目前已勾選的片語",
+      title: structured ? "僅顯示目前已勾選異常的器官與片語" : "僅顯示目前已勾選的片語",
     })
   );
 
-  state.categories.forEach((cat) => {
+  state.categories.forEach((cat, idx) => {
     const checkedCount = cat.phrases.filter((p) => state.checkedIds.has(p.id)).length;
+    const customCount = structured
+      ? state.reportBlocks.filter((b) => b.categoryId === cat.id && !b.phraseId && b.text.trim().length > 0).length
+      : 0;
+    const organTotal = checkedCount + customCount;
     const shortLabel = (cat.shortLabel && cat.shortLabel.trim()) || CATEGORY_SHORT_LABELS[cat.id] || cat.title.split(" ")[0];
     dom.categoryFilterBar.appendChild(
       makePill({
         id: cat.id,
-        label: shortLabel,
-        count: checkedCount,
-        title: `僅顯示 ${cat.title}`,
+        label: structured ? `${idx + 1}. ${shortLabel}` : shortLabel,
+        count: organTotal,
+        title: structured ? `僅顯示 ${idx + 1}. ${cat.title}` : `僅顯示 ${cat.title}`,
+        organStatus: structured ? (organTotal > 0 ? "abnormal" : "normal") : null,
       })
     );
   });
@@ -2280,8 +3558,10 @@ function renderCategories() {
 
   dom.categoriesContainer.innerHTML = "";
   state.visiblePhraseEntries = [];
+  const structured = isStructuredExam();
+  const structuredCfg = structured ? getStructuredConfig() : null;
 
-  state.categories.forEach((cat) => {
+  state.categories.forEach((cat, catIdx) => {
     if (!isSearching && state.activeFilter !== "all" && state.activeFilter !== "selected" && state.activeFilter !== cat.id) {
       return;
     }
@@ -2304,7 +3584,7 @@ function renderCategories() {
     const isCollapsed = !isSearching && state.activeFilter === "all" && state.collapsedCategories.has(cat.id) && state.addingCategoryId !== cat.id;
 
     const card = document.createElement("div");
-    card.className = `category-card${isCollapsed ? " is-collapsed" : ""}`;
+    card.className = `category-card${isCollapsed ? " is-collapsed" : ""}${structured && checkedInCat > 0 ? " is-organ-abnormal" : ""}`;
 
     // 分類標題列（點擊可折疊）與「+」新增按鈕
     const header = document.createElement("div");
@@ -2321,6 +3601,12 @@ function renderCategories() {
         </svg>
       </span>
     `;
+    if (structured) {
+      const idxBadge = document.createElement("span");
+      idxBadge.className = "organ-index-badge";
+      idxBadge.textContent = String(catIdx + 1);
+      titleBtn.appendChild(idxBadge);
+    }
     const titleText = document.createElement("span");
     titleText.textContent = cat.title;
     titleBtn.appendChild(titleText);
@@ -2339,14 +3625,21 @@ function renderCategories() {
     if (checkedInCat > 0) {
       const countBadge = document.createElement("button");
       countBadge.type = "button";
-      countBadge.className = "category-count";
-      countBadge.textContent = `${checkedInCat} selected ×`;
-      countBadge.title = `點擊取消 ${cat.title} 的所有已勾選片語`;
+      countBadge.className = `category-count${structured ? " is-organ-abnormal-reset" : ""}`;
+      countBadge.textContent = structured ? `${checkedInCat} 異常 ×` : `${checkedInCat} selected ×`;
+      countBadge.title = structured
+        ? `點擊重設 ${cat.title} 為 ${structuredCfg.defaultNormalText}`
+        : `點擊取消 ${cat.title} 的所有已勾選片語`;
       countBadge.addEventListener("click", (e) => {
         e.stopPropagation();
         clearCategorySelections(cat.id);
       });
       headerActions.appendChild(countBadge);
+    } else if (structured) {
+      const normalPill = document.createElement("span");
+      normalPill.className = "organ-status-normal-pill";
+      normalPill.textContent = cat.normalText || structuredCfg.defaultNormalText;
+      headerActions.appendChild(normalPill);
     }
 
     const addInCatBtn = document.createElement("button");
@@ -2402,11 +3695,13 @@ function renderCategories() {
         const addRow = createInlineEditorRow({
           initialTitle: "",
           initialText: "",
+          initialImpression: "",
+          showImpressionField: structured,
           initialType: cat.id === "lines" ? "device" : "abnormal",
           initialDefaultChecked: false,
           placeholder: `Add phrase to ${cat.title}...`,
-          onSave: (val, type, title, defaultChecked) => {
-            addPhrase(cat.id, val, type, true, title, defaultChecked);
+          onSave: (val, type, title, defaultChecked, impression) => {
+            addPhrase(cat.id, val, type, true, title, defaultChecked, impression);
           },
           onCancel: () => {
             state.addingCategoryId = null;
@@ -2424,10 +3719,12 @@ function renderCategories() {
           const editRow = createInlineEditorRow({
             initialTitle: phrase.title || "",
             initialText: phrase.en,
+            initialImpression: phrase.impression || "",
+            showImpressionField: structured,
             initialType: phrase.type,
             initialDefaultChecked: Boolean(phrase.defaultChecked),
-            onSave: (val, type, title, defaultChecked) => {
-              updatePhrase(cat.id, phrase.id, val, type, title, defaultChecked);
+            onSave: (val, type, title, defaultChecked, impression) => {
+              updatePhrase(cat.id, phrase.id, val, type, title, defaultChecked, impression);
             },
             onCancel: () => {
               state.editingPhraseId = null;
@@ -2805,26 +4102,61 @@ function reflowBlockBody(text, maxBodyWidth) {
   return wrapBodyLines(joined, maxBodyWidth);
 }
 
+function findCategoryIdForPhrase(phraseId) {
+  if (!phraseId) return null;
+  for (const cat of state.categories) {
+    if (cat.phrases.some((p) => p.id === phraseId)) {
+      return cat.id;
+    }
+  }
+  return null;
+}
+
 function buildReportHeaderText() {
   const lines = [];
   const maxWidth = getLineWrapWidth();
+  const activeExam = getActiveExam();
+  const structured = isStructuredExam(activeExam);
+  const cfg = structured ? getStructuredConfig(activeExam) : null;
+
+  if (structured && cfg.showDividerBanner) {
+    const rule = "-".repeat(cfg.dividerLength);
+    lines.push(rule);
+    lines.push(cfg.dividerText);
+    lines.push(rule);
+  }
 
   const viewText = dom.viewSelect.value.trim();
   if (viewText) {
     lines.push(wrapTextWithPrefix("", viewText, maxWidth));
   }
 
+  if (structured && dom.techniqueInput) {
+    const techRaw = dom.techniqueInput.value.replace(/\r\n/g, "\n").trim();
+    if (techRaw) {
+      techRaw.split("\n").forEach((techLine) => {
+        const trimmed = techLine.trim();
+        lines.push(trimmed ? wrapTextWithPrefix("", trimmed, maxWidth) : "");
+      });
+    }
+  }
+
   if (dom.includeComparisonCheck.checked) {
-    const activeExam = getActiveExam();
+    if (structured && lines.length > 0) {
+      lines.push("");
+    }
     const rawPrefix =
       activeExam && activeExam.comparisonPrefix
         ? activeExam.comparisonPrefix.trim()
-        : `Compared with previous ${activeExam ? activeExam.name : "study"}:`;
+        : `Comparison with previous ${activeExam ? activeExam.name : "study"}:`;
     const compPrefix = rawPrefix.endsWith(":") ? rawPrefix : `${rawPrefix}:`;
     const compVal = dom.comparisonInput.value.trim();
     if (compVal) {
-      const suffix = compVal.endsWith(".") ? "" : ".";
+      const noDot = structured && compVal.toLowerCase() === cfg.comparisonDefault.toLowerCase();
+      const suffix = noDot || compVal.endsWith(".") ? "" : ".";
       lines.push(wrapTextWithPrefix("", `${compPrefix} ${compVal}${suffix}`, maxWidth));
+    } else if (structured) {
+      lines.push(wrapTextWithPrefix("", `${compPrefix} ${cfg.comparisonDefault}`, maxWidth));
     } else {
       lines.push(compPrefix);
     }
@@ -2836,6 +4168,8 @@ function buildReportHeaderText() {
 function buildReportBlocksFromSelection(preserveExistingFields = true) {
   const selectedEntries = getSelectedPhraseEntries();
   const maxWidth = getLineWrapWidth();
+  const structured = isStructuredExam();
+  const cfg = structured ? getStructuredConfig() : null;
   const prevFieldMap = new Map();
   if (preserveExistingFields) {
     state.reportBlocks.forEach((b) => {
@@ -2846,12 +4180,14 @@ function buildReportBlocksFromSelection(preserveExistingFields = true) {
   }
 
   return selectedEntries.map((phrase, idx) => {
-    const prefixWidth = getDisplayWidth(getBulletPrefix(idx));
+    const prefixStr = structured ? cfg.itemBullet : getBulletPrefix(idx);
+    const prefixWidth = getDisplayWidth(prefixStr);
     const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
     const parsed = parsePhraseTemplate(phrase.en, prevFieldMap.get(phrase.id) || null);
     return {
       id: `blk_${phrase.id}`,
       phraseId: phrase.id,
+      categoryId: findCategoryIdForPhrase(phrase.id),
       text: wrapBodyLines(parsed.resolvedText, bodyMaxWidth),
       textEditedManually: false,
       templateSegments: parsed.templateSegments,
@@ -2860,10 +4196,11 @@ function buildReportBlocksFromSelection(preserveExistingFields = true) {
   });
 }
 
-function createEmptyReportBlock() {
+function createEmptyReportBlock(categoryId = null) {
   return {
     id: `blk_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     phraseId: null,
+    categoryId: categoryId || null,
     text: "",
     textEditedManually: false,
     templateSegments: null,
@@ -2874,6 +4211,29 @@ function createEmptyReportBlock() {
 function getReportOutputText() {
   const lines = [];
   const maxWidth = getLineWrapWidth();
+  const activeExam = getActiveExam();
+  const structured = isStructuredExam(activeExam);
+
+  if (structured) {
+    const nonEmptyImpBlocks = state.impressionBlocks.filter((b) => b.text.trim().length > 0);
+    if (nonEmptyImpBlocks.length > 0) {
+      const cfg = getStructuredConfig(activeExam);
+      const bullet = cfg.itemBullet || "  - ";
+      if (state.includeImpressionHeading) {
+        lines.push("Impression:");
+      }
+      nonEmptyImpBlocks.forEach((impBlock) => {
+        const joined = impBlock.text
+          .replace(/\r\n/g, "\n")
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .join(" ");
+        lines.push(wrapTextWithPrefix(bullet, joined, maxWidth));
+      });
+      lines.push("");
+    }
+  }
 
   const headerLines = String(state.reportHeaderText || "")
     .replace(/\r\n/g, "\n")
@@ -2883,10 +4243,59 @@ function getReportOutputText() {
     headerLines.forEach((line) => {
       if (line.trim() === "") {
         lines.push("");
+      } else if (/^-{10,}$/.test(line.trim())) {
+        lines.push(line.trim());
       } else {
         lines.push(wrapTextWithPrefix("", line, maxWidth));
       }
     });
+  }
+
+  if (structured) {
+    const cfg = getStructuredConfig(activeExam);
+    if (hasHeader) {
+      lines.push("");
+    }
+    lines.push(cfg.findingsHeading);
+
+    const colonCol = computeStructuredColonCol(state.categories);
+    const validCatIds = new Set(state.categories.map((c) => c.id));
+    const lastCatId = state.categories.length > 0 ? state.categories[state.categories.length - 1].id : null;
+    const blocksByCat = new Map();
+    state.categories.forEach((c) => blocksByCat.set(c.id, []));
+
+    state.reportBlocks.forEach((block) => {
+      if (!block.text.trim()) return;
+      const targetCatId =
+        block.categoryId && validCatIds.has(block.categoryId)
+          ? block.categoryId
+          : findCategoryIdForPhrase(block.phraseId) || lastCatId;
+      if (targetCatId && blocksByCat.has(targetCatId)) {
+        blocksByCat.get(targetCatId).push(block);
+      }
+    });
+
+    state.categories.forEach((cat, idx) => {
+      const headerLabel = formatOrganHeaderLine(idx, cat.title, colonCol);
+      const organBlocks = blocksByCat.get(cat.id) || [];
+      if (organBlocks.length === 0) {
+        const normalText = (cat.normalText && cat.normalText.trim()) || cfg.defaultNormalText;
+        lines.push(`${headerLabel} ${normalText}`);
+      } else {
+        lines.push(headerLabel);
+        organBlocks.forEach((block) => {
+          const joined = block.text
+            .replace(/\r\n/g, "\n")
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .join(" ");
+          lines.push(wrapTextWithPrefix(cfg.itemBullet, joined, maxWidth));
+        });
+      }
+    });
+
+    return lines.join("\n");
   }
 
   const nonEmptyBlocks = state.reportBlocks.filter((b) => b.text.trim().length > 0);
@@ -3225,11 +4634,50 @@ function findFieldRangesInBlockText(block) {
   return ranges;
 }
 
+function syncBlankFieldsFromBlockText(block) {
+  if (!block || !Array.isArray(block.templateSegments) || !Array.isArray(block.fields)) return;
+  const blankFields = block.fields.filter((f) => f.kind === "blank");
+  if (blankFields.length === 0) return;
+
+  const text = String(block.text || "");
+  const fieldMap = new Map(block.fields.map((f) => [f.id, f]));
+  const parts = [];
+  const captureOrder = [];
+
+  block.templateSegments.forEach((seg) => {
+    if (seg.type === "text") {
+      parts.push(escapeRegExp(seg.text).replace(/\s+/g, "\\s+"));
+    } else {
+      const f = fieldMap.get(seg.fieldId);
+      if (f && f.kind === "blank") {
+        parts.push("(.*?)");
+        captureOrder.push(f);
+      } else if (f) {
+        parts.push(escapeRegExp(String(f.value || "")).replace(/\s+/g, "\\s+"));
+      }
+    }
+  });
+
+  try {
+    const fullRegex = new RegExp(`^${parts.join("")}$`, "s");
+    const m = fullRegex.exec(text);
+    if (m) {
+      captureOrder.forEach((f, idx) => {
+        const captured = (m[idx + 1] || "").replace(/\s*\n\s*/g, " ");
+        f.value = captured;
+      });
+    }
+  } catch {
+    // ignore regex errors
+  }
+}
+
 function renderBlockBackdrop(backdropEl, block) {
   if (!backdropEl) return;
   backdropEl.innerHTML = "";
   const text = String(block.text || "");
   const ranges = findFieldRangesInBlockText(block);
+  const fieldMap = new Map((block.fields || []).map((f) => [f.id, f]));
 
   if (ranges.length === 0) {
     backdropEl.textContent = text + (text.endsWith("\n") ? " " : "");
@@ -3241,8 +4689,14 @@ function renderBlockBackdrop(backdropEl, block) {
     if (r.start > cursor) {
       backdropEl.appendChild(document.createTextNode(text.slice(cursor, r.start)));
     }
+    const field = fieldMap.get(r.fieldId);
     const span = document.createElement("span");
-    span.className = "inline-var-mark";
+    if (field && field.kind === "blank") {
+      const isFilled = field.value && field.value !== field.placeholder;
+      span.className = `inline-var-mark inline-blank-mark${isFilled ? " is-filled" : ""}`;
+    } else {
+      span.className = "inline-var-mark";
+    }
     span.dataset.fieldId = r.fieldId;
     span.textContent = text.slice(r.start, r.end);
     backdropEl.appendChild(span);
@@ -3290,6 +4744,7 @@ function focusFieldAndOpenPopover(blockId, fieldId) {
   if (!dom.reportEditor) return false;
   const block = state.reportBlocks.find((b) => b.id === blockId);
   if (!block) return false;
+  const field = (block.fields || []).find((f) => f.id === fieldId);
   const ranges = findFieldRangesInBlockText(block);
   const range = ranges.find((r) => r.fieldId === fieldId);
   if (!range) return false;
@@ -3301,9 +4756,15 @@ function focusFieldAndOpenPopover(blockId, fieldId) {
   if (!inputEl || !mark) return false;
 
   inputEl.focus();
-  inputEl.setSelectionRange(range.start, range.start);
   blockEl.scrollIntoView({ block: "nearest" });
 
+  if (field && field.kind === "blank") {
+    closeFieldPopover();
+    inputEl.setSelectionRange(range.start, range.end);
+    return true;
+  }
+
+  inputEl.setSelectionRange(range.start, range.start);
   const rects = mark.getClientRects();
   const rect = rects.length > 0 ? rects[0] : mark.getBoundingClientRect();
   openFieldPopoverAtRect(blockId, fieldId, rect);
@@ -3411,7 +4872,8 @@ function setBlockFieldOption(blockId, fieldId, nextIndex, { restoreCaret = false
   field.value = newVal;
 
   const maxWidth = getLineWrapWidth();
-  const prefixWidth = getDisplayWidth(getBulletPrefix(blockIdx));
+  const prefixStr = isStructuredExam() ? getStructuredConfig().itemBullet : getBulletPrefix(blockIdx);
+  const prefixWidth = getDisplayWidth(prefixStr);
   const bodyMaxWidth = maxWidth > 0 ? Math.max(10, maxWidth - prefixWidth) : 0;
 
   if (block.templateSegments && !block.textEditedManually) {
@@ -3432,7 +4894,7 @@ function setBlockFieldOption(blockId, fieldId, nextIndex, { restoreCaret = false
         : null;
     renderReportEditor(
       restoreCaret
-        ? { type: "block", blockId, caret: nextRange ? nextRange.start : 0 }
+        ? { type: "block", blockId, caret: nextRange ? nextRange.start : 0, preventScroll: true }
         : null
     );
     const mark = dom.reportEditor
@@ -3452,7 +4914,7 @@ function setBlockFieldOption(blockId, fieldId, nextIndex, { restoreCaret = false
     closeFieldPopover();
     renderReportEditor(
       restoreCaret
-        ? { type: "block", blockId, caret: nextRange ? nextRange.end : block.text.length }
+        ? { type: "block", blockId, caret: nextRange ? nextRange.end : block.text.length, preventScroll: true }
         : null
     );
   }
@@ -3590,7 +5052,7 @@ function getHoveredFieldInBackdrop(backdropEl, clientX, clientY) {
   return null;
 }
 
-function openFieldPopoverForCaret(block, inputEl, backdropEl) {
+function openFieldPopoverForCaret(block, inputEl, backdropEl, fromClick = false) {
   if (!inputEl || !backdropEl) return;
   if (inputEl.selectionStart !== inputEl.selectionEnd) {
     closeFieldPopover();
@@ -3605,6 +5067,14 @@ function openFieldPopoverForCaret(block, inputEl, backdropEl) {
     }
     return;
   }
+  const field = (block.fields || []).find((f) => f.id === hit.fieldId);
+  if (field && field.kind === "blank") {
+    closeFieldPopover();
+    if (fromClick && field.value === field.placeholder) {
+      inputEl.setSelectionRange(hit.start, hit.end);
+    }
+    return;
+  }
   const mark = backdropEl.querySelector(`.inline-var-mark[data-field-id="${CSS.escape(hit.fieldId)}"]`);
   if (!mark) return;
   const rects = mark.getClientRects();
@@ -3614,10 +5084,11 @@ function openFieldPopoverForCaret(block, inputEl, backdropEl) {
 
 function focusEditorTarget(target) {
   if (!dom.reportEditor || !target) return;
+  const focusOpts = target.preventScroll ? { preventScroll: true } : undefined;
   if (target.type === "header") {
     const headerInput = dom.reportEditor.querySelector(".report-header-input");
     if (headerInput) {
-      headerInput.focus();
+      headerInput.focus(focusOpts);
       const pos = typeof target.caret === "number" ? target.caret : headerInput.value.length;
       headerInput.setSelectionRange(pos, pos);
     }
@@ -3628,7 +5099,7 @@ function focusEditorTarget(target) {
       `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-block-input`
     );
     if (blockInput) {
-      blockInput.focus();
+      blockInput.focus(focusOpts);
       const pos = typeof target.caret === "number" ? Math.min(target.caret, blockInput.value.length) : blockInput.value.length;
       blockInput.setSelectionRange(pos, pos);
     }
@@ -3639,7 +5110,7 @@ function focusEditorTarget(target) {
       `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-block-handle`
     );
     if (handleEl) {
-      handleEl.focus();
+      handleEl.focus(focusOpts);
     }
     return;
   }
@@ -3648,18 +5119,47 @@ function focusEditorTarget(target) {
       `.report-block[data-block-id="${CSS.escape(target.blockId)}"] .report-field-chip[data-field-id="${CSS.escape(target.fieldId)}"]`
     );
     if (fieldEl) {
-      fieldEl.focus();
+      fieldEl.focus(focusOpts);
     }
   }
 }
 
+function addCustomFindingToOrgan(categoryId) {
+  pushUndoSnapshot("新增器官發現");
+  const newBlock = createEmptyReportBlock(categoryId);
+  state.reportBlocks.push(newBlock);
+  markReportManuallyEdited();
+  renderCategories();
+  renderReportEditor({ type: "block", blockId: newBlock.id, caret: 0 });
+}
+
+function resetOrganToNormal(categoryId) {
+  const cat = state.categories.find((c) => c.id === categoryId);
+  if (!cat) return;
+  const hasAny =
+    cat.phrases.some((p) => state.checkedIds.has(p.id)) ||
+    state.reportBlocks.some((b) => b.categoryId === categoryId);
+  if (!hasAny) return;
+
+  pushUndoSnapshot(`重設 ${cat.title} 為正常`);
+  cat.phrases.forEach((p) => removeCheckedId(p.id));
+  state.reportBlocks = state.reportBlocks.filter((b) => b.categoryId !== categoryId);
+  renderCategories();
+  renderReportEditor();
+  showToast(`已重設 ${cat.title} 為 ${getStructuredConfig().defaultNormalText}`);
+}
+
 function renderReportEditor(focusTarget = null) {
   if (!dom.reportEditor) return;
+  const prevScrollTop = dom.reportEditor.scrollTop;
+  const prevScrollLeft = dom.reportEditor.scrollLeft;
   closeReportAutocomplete();
   closeFieldPopover();
   dom.reportEditor.innerHTML = "";
+  const structured = isStructuredExam();
+  const structuredCfg = structured ? getStructuredConfig() : null;
 
-  // 1. 頂部標頭區（Projection / View & Comparison）
+  // 1. 頂部標頭區（Projection / View & Comparison，或 CT/MRI 分隔線 + Protocol + Comparison）
   const headerWrap = document.createElement("div");
   headerWrap.className = "report-header-block";
 
@@ -3668,7 +5168,7 @@ function renderReportEditor(focusTarget = null) {
   headerInput.rows = 1;
   headerInput.spellcheck = false;
   headerInput.value = state.reportHeaderText;
-  headerInput.placeholder = "Chest PA view:";
+  headerInput.placeholder = structured ? "CT study of abdomen without and with contrast medium:" : "Chest PA view:";
   headerInput.setAttribute("aria-label", "報告標頭（投照方式與前期比較）");
 
   headerInput.addEventListener("focus", () => {
@@ -3701,11 +5201,8 @@ function renderReportEditor(focusTarget = null) {
   headerWrap.appendChild(headerInput);
   dom.reportEditor.appendChild(headerWrap);
 
-  // 2. 可拖曳與直接編輯的列點區塊（Notion 風格）
-  const blocksList = document.createElement("div");
-  blocksList.className = "report-blocks-list";
-
-  state.reportBlocks.forEach((block, idx) => {
+  // 2. 建立單一可拖曳與編輯的列點區塊元素（條列式與器官對齊式共用）
+  const buildBlockElement = (block, idx, customPrefix = null) => {
     const blockEl = document.createElement("div");
     blockEl.className = `report-block${state.selectedBlockIds.has(block.id) ? " is-selected" : ""}`;
     blockEl.dataset.blockId = block.id;
@@ -3805,7 +5302,7 @@ function renderReportEditor(focusTarget = null) {
 
     blockRow.appendChild(handle);
 
-    const prefixText = getBulletPrefix(idx);
+    const prefixText = customPrefix !== null ? customPrefix : getBulletPrefix(idx);
     if (prefixText) {
       const prefixEl = document.createElement("span");
       prefixEl.className = "report-block-prefix";
@@ -3844,17 +5341,25 @@ function renderReportEditor(focusTarget = null) {
 
     input.addEventListener("focus", () => {
       clearBlockSelection();
+      if (structured) highlightLinkedImpressionBlock(block.id, true);
     });
+
+    if (structured) {
+      blockEl.addEventListener("mouseenter", () => highlightLinkedImpressionBlock(block.id, true));
+      blockEl.addEventListener("mouseleave", () => highlightLinkedImpressionBlock(block.id, false));
+    }
 
     input.addEventListener("input", () => {
       block.text = input.value;
       block.textEditedManually = true;
+      syncBlankFieldsFromBlockText(block);
       autoResizeTextarea(input);
       if (backdropEl) {
         renderBlockBackdrop(backdropEl, block);
       }
       closeFieldPopover();
       markReportManuallyEdited();
+      syncAutoImpressionFromFindings(false);
       updateReportAutocomplete(block.id, input);
       scheduleLiveReportSync(false);
     });
@@ -3862,13 +5367,13 @@ function renderReportEditor(focusTarget = null) {
     input.addEventListener("click", () => {
       closeReportAutocomplete();
       if (backdropEl) {
-        openFieldPopoverForCaret(block, input, backdropEl);
+        openFieldPopoverForCaret(block, input, backdropEl, true);
       }
     });
 
     input.addEventListener("keyup", (e) => {
       if (backdropEl && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
-        openFieldPopoverForCaret(block, input, backdropEl);
+        openFieldPopoverForCaret(block, input, backdropEl, false);
       }
     });
 
@@ -3876,7 +5381,10 @@ function renderReportEditor(focusTarget = null) {
       input.addEventListener("mousemove", (e) => {
         if (state.draggingBlockIds.length > 0 || e.buttons !== 0) return;
         const hovered = getHoveredFieldInBackdrop(backdropEl, e.clientX, e.clientY);
-        if (hovered) {
+        const hoveredField = hovered
+          ? (block.fields || []).find((f) => f.id === hovered.fieldId)
+          : null;
+        if (hovered && (!hoveredField || hoveredField.kind !== "blank")) {
           input.classList.add("is-hovering-var");
           openFieldPopoverAtRect(block.id, hovered.fieldId, hovered.rect);
         } else {
@@ -3897,6 +5405,7 @@ function renderReportEditor(focusTarget = null) {
 
     input.addEventListener("blur", () => {
       closeReportAutocomplete();
+      if (structured) highlightLinkedImpressionBlock(block.id, false);
       if (activeFieldPopover && activeFieldPopover.blockId === block.id) {
         scheduleFieldPopoverClose(160);
       }
@@ -4053,7 +5562,7 @@ function renderReportEditor(focusTarget = null) {
         const after = input.value.slice(end);
         pushUndoSnapshot("新增報告列點");
         block.text = before;
-        const nextBlock = createEmptyReportBlock();
+        const nextBlock = createEmptyReportBlock(block.categoryId || null);
         nextBlock.text = after.replace(/^\n/, "");
         state.reportBlocks.splice(curIdx + 1, 0, nextBlock);
         markReportManuallyEdited();
@@ -4069,20 +5578,22 @@ function renderReportEditor(focusTarget = null) {
           return;
         }
         if (curIdx > 0) {
-          e.preventDefault();
-          pushUndoSnapshot("合併報告列點");
           const prevBlock = state.reportBlocks[curIdx - 1];
-          const prevLen = prevBlock.text.length;
-          const joiner = prevBlock.text && !prevBlock.text.endsWith(" ") && !block.text.startsWith(" ") ? " " : "";
-          prevBlock.text = `${prevBlock.text}${joiner}${block.text}`;
-          const removed = state.reportBlocks.splice(curIdx, 1)[0];
-          if (removed.phraseId && state.checkedIds.has(removed.phraseId)) {
-            removeCheckedId(removed.phraseId);
-            renderCategories();
+          if (!structured || prevBlock.categoryId === block.categoryId) {
+            e.preventDefault();
+            pushUndoSnapshot("合併報告列點");
+            const prevLen = prevBlock.text.length;
+            const joiner = prevBlock.text && !prevBlock.text.endsWith(" ") && !block.text.startsWith(" ") ? " " : "";
+            prevBlock.text = `${prevBlock.text}${joiner}${block.text}`;
+            const removed = state.reportBlocks.splice(curIdx, 1)[0];
+            if (removed.phraseId && state.checkedIds.has(removed.phraseId)) {
+              removeCheckedId(removed.phraseId);
+              renderCategories();
+            }
+            markReportManuallyEdited();
+            renderReportEditor({ type: "block", blockId: prevBlock.id, caret: prevLen + joiner.length });
+            return;
           }
-          markReportManuallyEdited();
-          renderReportEditor({ type: "block", blockId: prevBlock.id, caret: prevLen + joiner.length });
-          return;
         }
       }
 
@@ -4213,23 +5724,138 @@ function renderReportEditor(focusTarget = null) {
       clearBlockDropIndicators();
     });
 
-    blocksList.appendChild(blockEl);
-  });
+      return blockEl;
+  };
 
-  dom.reportEditor.appendChild(blocksList);
+  if (structured) {
+    const headingEl = document.createElement("div");
+    headingEl.className = "structured-findings-heading";
+    headingEl.textContent = structuredCfg.findingsHeading;
+    dom.reportEditor.appendChild(headingEl);
 
-  // 自動調整所有 textarea 高度
+    const organsList = document.createElement("div");
+    organsList.className = "structured-organs-list";
+    const colonCol = computeStructuredColonCol(state.categories);
+    const validCatIds = new Set(state.categories.map((c) => c.id));
+    const lastCatId = state.categories.length > 0 ? state.categories[state.categories.length - 1].id : null;
+    const blocksByCat = new Map();
+    state.categories.forEach((c) => blocksByCat.set(c.id, []));
+
+    state.reportBlocks.forEach((block, globalIdx) => {
+      const targetCatId =
+        block.categoryId && validCatIds.has(block.categoryId)
+          ? block.categoryId
+          : findCategoryIdForPhrase(block.phraseId) || lastCatId;
+      if (targetCatId && blocksByCat.has(targetCatId)) {
+        block.categoryId = targetCatId;
+        blocksByCat.get(targetCatId).push({ block, globalIdx });
+      }
+    });
+
+    state.categories.forEach((cat, idx) => {
+      const organEntries = blocksByCat.get(cat.id) || [];
+      const hasFindings = organEntries.length > 0;
+
+      const groupEl = document.createElement("div");
+      groupEl.className = `structured-organ-group${hasFindings ? " is-abnormal" : ""}`;
+      groupEl.dataset.categoryId = cat.id;
+
+      const rowEl = document.createElement("div");
+      rowEl.className = "structured-organ-row";
+
+      const labelEl = document.createElement("span");
+      labelEl.className = "structured-organ-label";
+      labelEl.textContent = formatOrganHeaderLine(idx, cat.title, colonCol);
+      labelEl.title = `點擊左側聚焦「${cat.title}」`;
+      labelEl.addEventListener("click", () => {
+        state.activeFilter = state.activeFilter === cat.id ? "all" : cat.id;
+        renderCategories();
+      });
+      rowEl.appendChild(labelEl);
+
+      if (!hasFindings) {
+        const normalValEl = document.createElement("span");
+        normalValEl.className = "structured-organ-normal-val";
+        normalValEl.textContent = ` ${(cat.normalText && cat.normalText.trim()) || structuredCfg.defaultNormalText}`;
+        normalValEl.title = "點擊直接在此器官新增自訂發現";
+        normalValEl.addEventListener("click", () => addCustomFindingToOrgan(cat.id));
+        rowEl.appendChild(normalValEl);
+      }
+
+      const actionsEl = document.createElement("div");
+      actionsEl.className = "structured-organ-actions";
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "structured-organ-mini-btn";
+      addBtn.textContent = "+ 新增";
+      addBtn.title = `在「${cat.title}」新增一筆自訂發現`;
+      addBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        addCustomFindingToOrgan(cat.id);
+      });
+      actionsEl.appendChild(addBtn);
+
+      if (hasFindings) {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "structured-organ-mini-btn reset-btn";
+        resetBtn.textContent = "↺ 正常";
+        resetBtn.title = `將「${cat.title}」重設為 ${structuredCfg.defaultNormalText}`;
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          resetOrganToNormal(cat.id);
+        });
+        actionsEl.appendChild(resetBtn);
+      }
+
+      rowEl.appendChild(actionsEl);
+      groupEl.appendChild(rowEl);
+
+      if (hasFindings) {
+        const organBlocksWrap = document.createElement("div");
+        organBlocksWrap.className = "structured-organ-blocks";
+        organEntries.forEach(({ block, globalIdx }) => {
+          organBlocksWrap.appendChild(buildBlockElement(block, globalIdx, structuredCfg.itemBullet.trimStart()));
+        });
+        groupEl.appendChild(organBlocksWrap);
+      }
+
+      organsList.appendChild(groupEl);
+    });
+
+    dom.reportEditor.appendChild(organsList);
+  } else {
+    const blocksList = document.createElement("div");
+    blocksList.className = "report-blocks-list";
+    state.reportBlocks.forEach((block, idx) => {
+      blocksList.appendChild(buildBlockElement(block, idx));
+    });
+    dom.reportEditor.appendChild(blocksList);
+  }
+
+  // 自動調整所有 textarea 高度並保留原本捲動位置
   autoResizeTextarea(headerInput);
-  blocksList.querySelectorAll(".report-block-input").forEach((ta) => autoResizeTextarea(ta));
+  dom.reportEditor.querySelectorAll(".report-block-input").forEach((ta) => autoResizeTextarea(ta));
+  dom.reportEditor.scrollTop = prevScrollTop;
+  dom.reportEditor.scrollLeft = prevScrollLeft;
   updateBlockSelectionUI();
+  syncAutoImpressionFromFindings(false);
   scheduleLiveReportSync(false);
 
   if (focusTarget) {
-    requestAnimationFrame(() => focusEditorTarget(focusTarget));
+    requestAnimationFrame(() => {
+      focusEditorTarget(focusTarget);
+      if (focusTarget.preventScroll && dom.reportEditor) {
+        dom.reportEditor.scrollTop = prevScrollTop;
+        dom.reportEditor.scrollLeft = prevScrollLeft;
+      }
+    });
   }
 }
 
 function updateReportOutput(preserveExistingFields = true) {
+  updateConfigSummary();
   state.reportHeaderText = buildReportHeaderText();
   state.reportBlocks = buildReportBlocksFromSelection(preserveExistingFields);
   state.selectedBlockIds.clear();
@@ -5226,6 +6852,8 @@ function cancelPacsPolling() {
   }
   state.activePacsReqId = null;
   state.pacsPollAttempts = 0;
+  updateConfigSummary();
+  updateImpressionUI();
   updateDocumentTitle();
 }
 
@@ -5451,12 +7079,106 @@ window.__handleSendReportResponse = function (payload) {
 };
 
 function bindEvents() {
-  // 投照與比較欄位變更
+  // 投照 / Protocol 與 Comparison 卡片折疊控制（開始編輯報告時自動折疊）
+  setConfigCollapsed(state.isConfigCollapsed);
+  if (dom.configCollapseToggleBtn) {
+    dom.configCollapseToggleBtn.addEventListener("click", () => {
+      setConfigCollapsed(!state.isConfigCollapsed);
+    });
+  }
+  if (dom.reportEditor) {
+    dom.reportEditor.addEventListener("focusin", () => {
+      if (!state.isConfigCollapsed) {
+        setConfigCollapsed(true);
+      }
+    });
+  }
+  window.addEventListener("resize", resizeAllReportTextareas);
+
+  // CT / MRI Impression 模式切換與編輯事件
+  if (dom.toggleImpressionModeBtn) {
+    dom.toggleImpressionModeBtn.addEventListener("click", () => {
+      setImpressionMode(!state.isImpressionMode);
+    });
+  }
+  if (dom.moveImpSelectedUpBtn) {
+    dom.moveImpSelectedUpBtn.addEventListener("click", () => moveSelectedImpressionBlocksByStep(-1));
+  }
+  if (dom.moveImpSelectedDownBtn) {
+    dom.moveImpSelectedDownBtn.addEventListener("click", () => moveSelectedImpressionBlocksByStep(1));
+  }
+  if (dom.deleteImpSelectedBtn) {
+    dom.deleteImpSelectedBtn.addEventListener("click", deleteSelectedImpressionBlocks);
+  }
+  if (dom.clearImpSelectionBtn) {
+    dom.clearImpSelectionBtn.addEventListener("click", clearImpressionSelection);
+  }
+  if (dom.wrapImpressionBtn) {
+    dom.wrapImpressionBtn.addEventListener("click", () => {
+      const width = getLineWrapWidth();
+      if (width <= 0) {
+        showToast("目前未限制行寬，請先在設定中輸入每行最大字元");
+        return;
+      }
+      if (!hasNonEmptyImpression()) return;
+      const changed = reflowImpressionBlocks(width);
+      if (!changed) {
+        showToast(`Impression 已符合每行 ${width} 字元對齊`);
+        return;
+      }
+      renderImpressionEditor();
+      scheduleLiveReportSync(false);
+      showToast(`✓ Impression 已依每行 ${width} 字元斷行對齊`);
+    });
+  }
+  if (dom.importAbnormalToImpressionBtn) {
+    dom.importAbnormalToImpressionBtn.addEventListener("click", importAbnormalFindingsToImpression);
+  }
+  if (dom.clearImpressionBtn) {
+    dom.clearImpressionBtn.addEventListener("click", () => {
+      if (state.impressionBlocks.length === 0) return;
+      state.impressionBlocks.forEach((b) => {
+        if (b.sourceBlockId) {
+          state.dismissedImpressionSourceIds.add(b.sourceBlockId);
+        }
+      });
+      state.impressionBlocks = [];
+      clearAllLinkedHighlights();
+      updateImpressionUI();
+      renderImpressionEditor();
+      scheduleLiveReportSync(false);
+      showToast("已清空 Impression（點「↻ 同步異常」可重新帶入）");
+    });
+  }
+
+  // 新增檢查模板時的排版模式切換（顯示／隱藏器官對齊設定）
+  if (dom.examLayoutModeSelect && dom.examStructuredOptionsBox) {
+    dom.examLayoutModeSelect.addEventListener("change", () => {
+      dom.examStructuredOptionsBox.hidden = dom.examLayoutModeSelect.value !== "structured";
+    });
+  }
+
+  // 投照 / Protocol 與掃描技術變更
   dom.viewSelect.addEventListener("change", () => {
     pushUndoSnapshot("切換投照方式", { viewValue: state.lastViewValue });
     state.lastViewValue = dom.viewSelect.value;
+    const activeExam = getActiveExam();
+    if (isStructuredExam(activeExam) && dom.techniqueInput) {
+      const nextTech = getTechniqueForViewIndex(activeExam, dom.viewSelect.selectedIndex);
+      if (nextTech) {
+        dom.techniqueInput.value = nextTech;
+        autoResizeTextarea(dom.techniqueInput);
+      }
+    }
     updateReportOutput();
   });
+
+  if (dom.techniqueInput) {
+    dom.techniqueInput.addEventListener("input", () => {
+      autoResizeTextarea(dom.techniqueInput);
+      updateReportOutput();
+    });
+  }
 
   dom.includeComparisonCheck.addEventListener("change", () => {
     const isChecked = dom.includeComparisonCheck.checked;
@@ -5536,6 +7258,12 @@ function bindEvents() {
       } else {
         updateReportOutput();
       }
+      if (isStructuredExam() && hasNonEmptyImpression() && width > 0) {
+        if (reflowImpressionBlocks(width)) {
+          if (state.isImpressionMode) renderImpressionEditor();
+          scheduleLiveReportSync(false);
+        }
+      }
     };
     dom.lineWrapWidthInput.addEventListener("change", handleWrapWidthChange);
   }
@@ -5548,14 +7276,21 @@ function bindEvents() {
         return;
       }
       const { changed, nextHeader, nextBlocks } = reflowReportEditorBlocks(width);
-      if (!changed) {
+      const impChanged = isStructuredExam() && hasNonEmptyImpression() ? reflowImpressionBlocks(width) : false;
+      if (!changed && !impChanged) {
         showToast(`報告已符合每行 ${width} 字元對齊`);
         return;
       }
       pushUndoSnapshot("斷行對齊報告");
-      state.reportHeaderText = nextHeader;
-      state.reportBlocks = nextBlocks;
-      renderReportEditor();
+      if (changed) {
+        state.reportHeaderText = nextHeader;
+        state.reportBlocks = nextBlocks;
+        renderReportEditor();
+      }
+      if (impChanged) {
+        if (state.isImpressionMode) renderImpressionEditor();
+        scheduleLiveReportSync(false);
+      }
       showToast(`✓ 已依每行 ${width} 字元斷行並對齊`);
     });
   }
@@ -5696,13 +7431,7 @@ function bindEvents() {
   if (dom.resetPicklistGroupsBtn) {
     dom.resetPicklistGroupsBtn.addEventListener("click", resetPicklistGroupsToDefault);
   }
-  if (dom.picklistModal) {
-    dom.picklistModal.addEventListener("click", (e) => {
-      if (e.target === dom.picklistModal) {
-        closePicklistModal();
-      }
-    });
-  }
+  // 編輯快捷變數群組彈窗不啟用「點擊背景關閉」，避免誤觸遺失編輯內容
 
   // 搜尋過濾與鍵盤快速導覽選擇
   dom.phraseSearchInput.addEventListener("input", (e) => {
@@ -6036,13 +7765,8 @@ function bindEvents() {
       renderExamDefaultPhrasesEditor();
     });
   }
-  if (dom.examModal) {
-    dom.examModal.addEventListener("click", (e) => {
-      if (e.target === dom.examModal) {
-        closeExamModal();
-      }
-    });
-  }
+  // 編輯檢查彈窗不啟用「點擊背景關閉」，避免拖曳選字或誤觸窗外導致編輯內容遺失
+  // （請透過「×」、「取消」、「儲存變更」或 Esc 關閉）
 
   // 左右欄位寬度拖曳調整
   initWorkspaceResizer();
